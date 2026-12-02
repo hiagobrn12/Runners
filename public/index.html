@@ -340,9 +340,9 @@ function profile(id){
 }
 
 /* ---------- compartilhar (cartão em imagem) ---------- */
-const FORMATS={portrait:{label:'Retrato 4:5',W:1080,H:1350,tY:236,ts:104,sub:44,top:392,ps:.74,rows:3,rowH:58,strip:true,bh:158,compact:true},
-               square:{label:'Quadrado',W:1080,H:1080,tY:236,ts:88,sub:0,top:352,ps:.68,rows:0,rowH:60,incent:false,bh:190},
-               story:{label:'Status 9:16',W:1080,H:1920,tY:268,ts:124,sub:48,top:452,ps:1,rows:7,rowH:68,incent:true,bh:190}};
+const FORMATS={portrait:{label:'Retrato 4:5',W:1080,H:1350,tY:236,ts:104,sub:44,top:392,ps:.74,rows:2,rowH:58,strip:true,bh:274,compact:true},
+               square:{label:'Quadrado',W:1080,H:1080,tY:236,ts:88,sub:0,top:326,ps:.6,rows:0,rowH:60,incent:false,bh:274,compact:true},
+               story:{label:'Status 9:16',W:1080,H:1920,tY:268,ts:124,sub:48,top:452,ps:1,rows:7,rowH:68,incent:true,bh:326}};
 const STYLES={green:{label:'Verde IPB',bg1:'#00602A',bg2:'#00331A',text:'#FFFFFF',sub:'rgba(255,255,255,.74)',panel:'rgba(255,255,255,.10)',line:'rgba(255,255,255,.18)',accent:'#A8EBC0',barBg:'rgba(255,255,255,.14)',deco:'rgba(255,255,255,.05)',gold:'#E8B93C',silver:'#C6CED9',bronze:'#D8935A'},
               light:{label:'Claro',bg1:'#F7FAF6',bg2:'#E2EEE5',text:'#12261A',sub:'#56665C',panel:'#FFFFFF',line:'#D3DFD6',accent:'#004D22',barBg:'#DCE8DF',deco:'rgba(0,77,34,.06)',gold:'#C9971C',silver:'#8E97A3',bronze:'#B87333'}};
 const FD='"Barlow Condensed","Arial Narrow",Arial,sans-serif',FB='Barlow,system-ui,Arial,sans-serif';
@@ -431,19 +431,22 @@ async function renderCard(fk,sk){
       y+=h+20;
     }
   }
-  // totais + meta
-  const TT=totals(),pct=Math.min(100,TT.km/Math.max(1,MONTH.meta)*100),bh=F.bh,by=y;
+  // totais + meta (meta em destaque)
+  const TT=totals(),pctRaw=TT.km/Math.max(1,MONTH.meta)*100,pct=Math.min(100,pctRaw),bh=F.bh,by=y,metaTxt=fmt(Math.round(MONTH.meta));
   g.fillStyle=P.panel;rr(g,pad,by,W-2*pad,bh,24);g.fill();
-  const vs=F.compact?58:68;
+  const C=F.compact,vs=C?54:62,sh=C?104:128;
   [[fmt(TT.km),'km do grupo'],[String(TT.n),'atividades'],[String(TT.ath),'atletas correndo']].forEach((s,i)=>{
-    const cx=pad+(W-2*pad)*(i+.5)/3;T(s[0],cx,by+(F.compact?64:78),{d:1,w:800,s:vs,a:'center'});T(s[1],cx,by+(F.compact?96:112),{s:25,c:P.sub,a:'center'})});
-  if(F.compact){
-    const bw=W-2*pad-60-290;g.fillStyle=P.barBg;rr(g,pad+30,by+bh-36,bw,14,7);g.fill();g.fillStyle=P.accent;rr(g,pad+30,by+bh-36,Math.max(14,bw*pct/100),14,7);g.fill();
-    T(`${Math.round(pct)}% da meta de ${Math.round(MONTH.meta)} km`,W-pad-30,by+bh-24,{s:23,c:P.sub,a:'right'});
-  }else{
-    g.fillStyle=P.barBg;rr(g,pad+30,by+bh-56,W-2*pad-60,16,8);g.fill();g.fillStyle=P.accent;rr(g,pad+30,by+bh-56,Math.max(16,(W-2*pad-60)*pct/100),16,8);g.fill();
-    T(`${Math.round(pct)}% da meta de ${Math.round(MONTH.meta)} km`,pad+30,by+bh-16,{s:24,c:P.sub});
-  }
+    const cx=pad+(W-2*pad)*(i+.5)/3;T(s[0],cx,by+(C?58:70),{d:1,w:800,s:vs,a:'center'});T(s[1],cx,by+(C?88:106),{s:24,c:P.sub,a:'center'})});
+  const gy=by+sh;g.fillStyle=P.line;g.fillRect(pad+30,gy,W-2*pad-60,2);
+  const done=pctRaw>=100,bx=pad+30,bw=W-2*pad-60,bthick=C?28:34,nb=gy+(C?100:114),bt=gy+(C?120:136),ns=C?64:80;
+  T(done?'META BATIDA!':(MONTH.acc?'META DO GRUPO':'META DE '+String(MONTH.name||'do mês').toUpperCase()),bx,gy+(C?36:44),{d:1,w:700,s:C?26:30,c:P.accent});
+  T(Math.round(pctRaw)+'%',W-pad-30,nb,{d:1,w:800,s:C?80:100,c:P.gold,a:'right'});
+  T(fmt(TT.km),bx,nb,{d:1,w:800,s:ns});
+  g.font=`800 ${ns}px ${FD}`;const kw=g.measureText(fmt(TT.km)).width;
+  T(' de '+metaTxt+' km',bx+kw,nb,{w:600,s:C?32:36,c:P.sub});
+  g.fillStyle=P.barBg;rr(g,bx,bt,bw,bthick,bthick/2);g.fill();
+  g.fillStyle=P.gold;rr(g,bx,bt,Math.max(bthick,bw*pct/100),bthick,bthick/2);g.fill();
+  [25,50,75].forEach(m=>{const tx=bx+bw*m/100;g.fillStyle=pct>=m?'rgba(0,0,0,.25)':P.line;g.fillRect(tx-1.5,bt+4,3,bthick-8)});
   T('Runners Filadélfia · IPB Filadélfia',W/2,H-28,{s:25,c:P.sub,a:'center'});
   c.dataset.endY=by+bh;
   return c;
