@@ -39,7 +39,7 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}butto
 <script>
 const $=s=>document.querySelector(s);let KEY='';
 try{KEY=sessionStorage.getItem('rf-admin')||''}catch(e){}
-const say=m=>{const e=$('#msg');e.textContent=m;e.hidden=false;clearTimeout(say.h);say.h=setTimeout(()=>e.hidden=true,3500)};
+const say=(m,ms)=>{const e=$('#msg');e.textContent=m;e.hidden=false;clearTimeout(say.h);say.h=setTimeout(()=>e.hidden=true,ms||3500)};
 async function api(body){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':KEY},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erro '+r.status);return j}
 const fdate=s=>s?new Date(s).toLocaleString('pt-BR'):'nunca';
 const ST={pending:'Aguardando',active:'Ativo',inactive:'Inativo',deauthorized:'Desconectou'};
@@ -65,7 +65,7 @@ document.addEventListener('click',async e=>{const t=e.target;
     else if(t.dataset.sync){say('Sincronizando…');const j=await api({action:'resync',id:+t.dataset.sync});await overview();say(`Pronto: ${j.inGroup} corridas do grupo.`)}
     else if(t.id==='saveMeta'){await api({action:'setMeta',meta_km:$('#meta').value});say('Meta salva.')}
     else if(t.id==='sub'){const j=await api({action:'subscribe'});await overview();say(j.id?'Webhook ativado.':'Strava respondeu: '+JSON.stringify(j).slice(0,120))}
-    else if(t.id==='fill'){const j=await api({action:'fillDetails',force:true});say(j.filled+' atividades refeitas. '+JSON.stringify(j.diag||[]))}
+    else if(t.id==='fill'){const j=await api({action:'fillDetails',force:true});say(j.filled+' atividades refeitas. '+JSON.stringify(j.diag||[]),60000)}
     else if(t.id==='loadActs'){await acts()}
     else if(t.dataset.v){await api({action:'setValid',id:+t.dataset.v,valid:t.dataset.ok==='1'});await acts();say('Atualizado.')}
   }catch(err){say(err.message);if(t.id==='go'){KEY=''}}
