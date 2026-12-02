@@ -35,7 +35,11 @@ module.exports = async (req, res) => {
         const { data: a } = await db().from('athletes').select('*').eq('id', b.id).single();
         return res.json({ ok: true, ...(await syncAthlete(a, { details: 20 })) });
       }
-      case 'fillDetails': return res.json({ ok: true, filled: await fillDetails(40) });
+      case 'fillDetails': {
+        if (b.force) await db().from('activities').update({ details_fetched: false }).eq('valid', true);
+        const filled = await fillDetails(40);
+        return res.json({ ok: true, filled, diag: require('../lib/sync').diag });
+      }
       case 'activities': {
         let q = db().from('activities').select('id,athlete_id,name,start_local,distance_m,moving_s,valid,invalid_reason').order('start_local', { ascending: false }).limit(60);
         if (b.athleteId) q = q.eq('athlete_id', b.athleteId);
