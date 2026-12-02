@@ -41,6 +41,8 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 var(--line)}
 .brand{flex:1;min-width:0}
 .brand h1{font-family:var(--display);font-size:27px;font-weight:800;letter-spacing:.2px;line-height:1}
 .brand p{opacity:.8;font-size:14px}
+.adm{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
+.adm+.icon{margin-left:8px}
 .icon{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--hero-ink);display:grid;place-items:center;flex:none}
 nav{background:var(--surface);border-bottom:1px solid var(--line)}
 nav .in{display:flex;gap:2px;padding:8px 10px;max-width:980px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
@@ -173,6 +175,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <h1>Runners Filadélfia</h1>
         <p>IPB Filadélfia · ranking contínuo</p>
       </div>
+      <a class="adm" href="/admin.html" aria-label="Área do administrador">Adm</a>
       <button class="icon" id="theme" aria-label="Alternar tema claro e escuro">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
