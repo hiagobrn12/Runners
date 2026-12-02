@@ -38,7 +38,9 @@ module.exports = async (req, res) => {
       case 'fillDetails': {
         if (b.force) await db().from('activities').update({ details_fetched: false }).eq('valid', true);
         const filled = await fillDetails(40);
-        return res.json({ ok: true, filled, diag: require('../lib/sync').diag });
+        const dg = require('../lib/sync').diag;
+        console.log('DIAG marcas ' + JSON.stringify(dg));
+        return res.json({ ok: true, filled, diag: dg });
       }
       case 'activities': {
         let q = db().from('activities').select('id,athlete_id,name,start_local,distance_m,moving_s,valid,invalid_reason').order('start_local', { ascending: false }).limit(60);

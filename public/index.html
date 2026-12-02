@@ -289,7 +289,7 @@ function viewRecordes(){
 
 function viewPart(){
   return head('Grupo','Participantes','Toque em um atleta para ver o perfil.')+
-  `<div class="join"><p><b>Quer correr com a gente?</b><br><span class="dim">Conecte seu Strava. Seu nome entra no ranking depois que o administrador liberar. Corridas marcadas como "Somente eu" no Strava não aparecem.</span></p><button class="btn strava" data-act="connect">Conectar com o Strava</button></div>`+
+  `<div class="join"><p><b>Quer correr com a gente?</b><br><span class="dim">Conecte seu Strava. Seu nome entra no ranking assim que você conectar. Corridas marcadas como "Somente eu" no Strava não aparecem.</span></p><button class="btn strava" data-act="connect">Conectar com o Strava</button></div>`+
   (A.length?`<div class="grid">${A.map(a=>`<button class="person" data-ath="${a.id}">${av(a,'m','span')}<span><b>${esc(a.name)}</b>${a.flag?`<span class="tag">${TAGS[a.flag.t]}</span> `:''}<span class="sub num">${fmt(a.km)} km · ${a.n} atividades</span></span></button>`).join('')}</div>`:'<div class="empty">Nenhum atleta liberado ainda.</div>');
 }
 
