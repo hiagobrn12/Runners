@@ -42,9 +42,7 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 var(--line)}
 .brand h1{font-family:var(--display);font-size:27px;font-weight:800;letter-spacing:.2px;line-height:1}
 .brand p{opacity:.8;font-size:14px}
 .adm{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
-.adm+.icon,.adm+.adm{margin-left:8px}
-.adm.me{margin-left:auto;background:none;cursor:pointer;font-family:inherit;max-width:42vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.me+.adm{margin-left:8px}
+.adm+.icon{margin-left:8px}
 .icon{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--hero-ink);display:grid;place-items:center;flex:none}
 nav{background:var(--surface);border-bottom:1px solid var(--line)}
 nav .in{display:flex;gap:2px;padding:8px 10px;max-width:980px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
@@ -179,7 +177,6 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <h1>Runners Filadélfia</h1>
         <p>IPB Filadélfia · ranking contínuo</p>
       </div>
-      <a class="adm me" id="me" href="/api/auth/strava" aria-label="Entrar com Strava">Entrar</a>
       <a class="adm" href="/admin.html" aria-label="Área do administrador">Adm</a>
       <button class="icon" id="theme" aria-label="Alternar tema claro e escuro">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -541,17 +538,7 @@ async function syncAth(btn){
     if(nb){nb.disabled=true;nb.textContent='Atualizado ✓';setTimeout(()=>{nb.textContent=old;nb.disabled=false},2500)}
   }catch(e){btn.textContent='Tente de novo';setTimeout(()=>{btn.textContent=old;btn.disabled=false},2500)}
 }
-async function whoami(){
-  const el=document.getElementById('me');if(!el)return;
-  try{
-    const j=await (await fetch('/api/me',{cache:'no-store'})).json();
-    if(j.athlete){const n=String(j.athlete.name||'').split(' ')[0];el.textContent=n+' · Sair';el.removeAttribute('href');el.dataset.logout='1';el.setAttribute('aria-label','Sair da conta de '+n)}
-    else{el.textContent='Entrar';el.href='/api/auth/strava';delete el.dataset.logout}
-  }catch(e){}
-}
 document.addEventListener('click',e=>{
-  const lo=e.target.closest('#me[data-logout]');
-  if(lo){e.preventDefault();fetch('/api/me',{method:'POST'}).finally(whoami);return}
   const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-act],[data-ath],[data-month],[data-sync]');if(!t)return;
   if(t.dataset.sync){syncAth(t);return}
   if(t.dataset.tab){location.hash='#'+t.dataset.tab;scrollTo(0,0)}
@@ -568,11 +555,10 @@ $('#theme').onclick=()=>{const n=document.documentElement.classList.toggle('nigh
 try{if(localStorage.getItem('rf-theme')==='night')document.documentElement.classList.add('night')}catch(e){}
 addEventListener('hashchange',route);
 (async()=>{
-  whoami();
   await reload();
   const q=new URLSearchParams(location.search).get('strava');
   if(q){
-    const M={ok:'Conectado! Suas corridas já estão no ranking.',pendente:'Conectado! O administrador vai liberar seu nome no ranking.',entrou:'Você entrou! Bom te ver por aqui.',cancelado:'Conexão cancelada.',permissao:'Para entrar no ranking, autorize a leitura das suas atividades.',erro:'Não foi possível conectar. Tente de novo.'};
+    const M={ok:'Conectado! Suas corridas já estão no ranking.',pendente:'Conectado! O administrador vai liberar seu nome no ranking.',cancelado:'Conexão cancelada.',permissao:'Para entrar no ranking, autorize a leitura das suas atividades.',erro:'Não foi possível conectar. Tente de novo.'};
     toast(M[q]||'Pronto.');history.replaceState(null,'',location.pathname+location.hash);
   }
 })();

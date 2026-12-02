@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { db, query } = require('../lib/db');
+const { db } = require('../lib/db');
 const { syncAthlete, fillDetails } = require('../lib/sync');
 const S = require('../lib/strava');
 
@@ -24,15 +24,7 @@ module.exports = async (req, res) => {
           const r = await fetch('https://www.strava.com/api/v3/push_subscriptions?' + q);
           webhook = r.ok ? await r.json() : { error: r.status };
         } catch (e) { webhook = { error: 'falha' }; }
-        const stats = {};
-        let log = [];
-        try {
-          const g = await query(`select athlete_id, count(*)::int as total, count(*) filter (where at > now() - interval '7 days')::int as d7, max(at) as last from access_log group by athlete_id`);
-          g.rows.forEach((r) => (stats[r.athlete_id] = { acessos: r.total, acessos7: r.d7, ultimo_acesso: r.last }));
-          const l = await query(`select l.athlete_id, a.name, l.kind, l.at from access_log l join athletes a on a.id = l.athlete_id order by l.at desc limit 60`);
-          log = l.rows;
-        } catch (e) { console.error('acessos', e.message); }
-        return res.json({ athletes: (aths || []).map((a) => ({ ...a, ...(counts[a.id] || { n: 0, off: 0 }), ...(stats[a.id] || { acessos: 0, acessos7: 0, ultimo_acesso: null }) })), settings, webhook, log });
+        return res.json({ athletes: (aths || []).map((a) => ({ ...a, ...(counts[a.id] || { n: 0, off: 0 }) })), settings, webhook });
       }
       case 'setStatus': {
         if (!['active', 'inactive', 'pending'].includes(b.status)) return res.status(400).json({ error: 'Status inválido.' });
