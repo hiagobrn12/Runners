@@ -1,0 +1,35 @@
+const { db } = require('../../lib/db');
+const S = require('../../lib/strava');
+const { syncAthlete } = require('../../lib/sync');
+
+const back = (res, status) => { res.writeHead(302, { Location: `/?strava=${status}#participantes` }); res.end(); };
+
+module.exports = async (req, res) => {
+  try {
+    const { code, state, scope, error } = req.query || {};
+    const cookie = (req.headers.cookie || '').split(';').map((s) => s.trim()).find((s) => s.startsWith('rf_state='));
+    res.setHeader('Set-Cookie', 'rf_state=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth; Max-Age=0');
+    if (error || !code) return back(res, 'cancelado');
+    if (!cookie || cookie.slice(9) !== state) return back(res, 'erro');
+    if (!String(scope || '').includes('activity:read')) return back(res, 'permissao');
+
+    const t = await S.exchangeCode(code);
+    const a = t.athlete || {};
+    const name = [a.firstname, a.lastname].filter(Boolean).join(' ').trim() || 'Atleta';
+    const { data: existing } = await db().from('athletes').select('status').eq('id', a.id).maybeSingle();
+    const row = { id: a.id, name, photo_url: a.profile && /^https:/.test(a.profile) ? a.profile : null,
+      access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at, scope };
+    if (!existing || existing.status === 'deauthorized') row.status = 'pending';
+    const { error: e1 } = await db().from('athletes').upsert(row, { onConflict: 'id' });
+    if (e1) throw e1;
+    try {
+      const { data: ath } = await db().from('athletes').select('*').eq('id', a.id).single();
+      await syncAthlete(ath, { details: 10 });
+    } catch (e) { console.error('sync inicial', e.message); }
+    const status = existing && existing.status === 'active' ? 'ok' : 'pendente';
+    return back(res, status);
+  } catch (e) {
+    console.error(e);
+    return back(res, 'erro');
+  }
+};

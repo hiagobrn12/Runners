@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administração · Runners Filadélfia</title>
+<style>
+:root{--bg:#F3F8F4;--surface:#fff;--ink:#12261A;--muted:#56665C;--line:#DAE4DC;--soft:#E6F1E9;--accent:#004D22;--bad:#B3261E}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+header{background:var(--accent);color:#fff;padding:14px 16px}header h1{margin:0;font-size:20px}header a{color:#cfe8d8}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}
+h2{font-size:20px;margin:26px 0 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+input,select{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);max-width:100%}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff;font-weight:600}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}button.bad{background:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ath{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.ath:last-child{border-bottom:0}.tag{font-size:12px;font-weight:700;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--accent)}
+.tag.pending{background:#FFF1CC;color:#7A5B00}.tag.inactive,.tag.deauthorized{background:#eee;color:#555}
+.muted{color:var(--muted);font-size:14px}.act{display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.off{opacity:.55;text-decoration:line-through}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;max-width:92vw}#msg[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><h1>Administração · Runners Filadélfia</h1><a href="/">← Voltar ao site</a></header>
+<main>
+  <div class="card" id="login"><p><b>Senha de administrador</b></p><div class="row"><input id="pw" type="password" autocomplete="current-password" placeholder="Senha"><button id="go">Entrar</button></div></div>
+  <div id="panel" hidden>
+    <h2>Atletas</h2><div class="card" id="aths"></div>
+    <h2>Meta mensal do grupo</h2><div class="card row"><input id="meta" type="number" min="1" step="10" style="width:120px"> <span class="muted">km por mês</span><button id="saveMeta">Salvar meta</button></div>
+    <h2>Webhook do Strava</h2><div class="card"><p id="hook" class="muted"></p><div class="row"><button id="sub">Ativar webhook</button><button class="ghost" id="fill">Completar melhores marcas pendentes</button></div></div>
+    <h2>Atividades</h2><div class="card"><div class="row" style="margin-bottom:8px"><select id="who"><option value="">Todos os atletas</option></select><button class="ghost" id="loadActs">Ver últimas 60</button></div><div id="acts"></div></div>
+  </div>
+</main>
+<div id="msg" hidden></div>
+<script>
+const $=s=>document.querySelector(s);let KEY='';
+try{KEY=sessionStorage.getItem('rf-admin')||''}catch(e){}
+const say=m=>{const e=$('#msg');e.textContent=m;e.hidden=false;clearTimeout(say.h);say.h=setTimeout(()=>e.hidden=true,3500)};
+async function api(body){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-admin-key':KEY},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Erro '+r.status);return j}
+const fdate=s=>s?new Date(s).toLocaleString('pt-BR'):'nunca';
+const ST={pending:'Aguardando',active:'Ativo',inactive:'Inativo',deauthorized:'Desconectou'};
+async function overview(){
+  const j=await api({action:'overview'});
+  $('#login').hidden=true;$('#panel').hidden=false;
+  $('#aths').innerHTML=j.athletes.length?j.athletes.map(a=>`<div class="ath"><div><b>${a.name}</b> <span class="tag ${a.status}">${ST[a.status]}</span><div class="muted">${a.n} corridas (${a.off} invalidadas) · última sincronização: ${fdate(a.last_sync)}</div></div><div class="row">
+    ${a.status!=='active'&&a.status!=='deauthorized'?`<button data-s="active" data-id="${a.id}">Aprovar</button>`:''}
+    ${a.status==='active'?`<button class="ghost" data-s="inactive" data-id="${a.id}">Desativar</button>`:''}
+    <button class="ghost" data-sync="${a.id}">Ressincronizar</button></div></div>`).join(''):'<p class="muted">Ninguém conectou ainda.</p>';
+  $('#who').innerHTML='<option value="">Todos os atletas</option>'+j.athletes.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+  $('#meta').value=j.settings.meta_km||600;
+  const w=j.webhook;$('#hook').textContent=Array.isArray(w)?(w.length?'Webhook ativo (inscrição '+w[0].id+'). As corridas chegam sozinhas.':'Webhook ainda não ativado. Ative para receber as corridas na hora.'):'Não foi possível consultar o Strava agora.';
+}
+async function acts(){
+  const j=await api({action:'activities',athleteId:$('#who').value||undefined});
+  $('#acts').innerHTML=j.activities.map(a=>`<div class="act ${a.valid?'':'off'}"><div>${a.start_local.slice(0,10).split('-').reverse().join('/')} · ${(a.distance_m/1000).toFixed(1).replace('.',',')} km · ${Math.round(a.moving_s/60)} min<div class="muted">${a.name||''}</div></div><button class="${a.valid?'ghost':''}" data-v="${a.id}" data-ok="${a.valid?0:1}">${a.valid?'Invalidar':'Restaurar'}</button></div>`).join('')||'<p class="muted">Sem atividades.</p>';
+}
+document.addEventListener('click',async e=>{const t=e.target;
+  try{
+    if(t.id==='go'){KEY=$('#pw').value;await overview();try{sessionStorage.setItem('rf-admin',KEY)}catch(e){}}
+    else if(t.dataset.s){await api({action:'setStatus',id:+t.dataset.id,status:t.dataset.s});await overview();say('Atualizado.')}
+    else if(t.dataset.sync){say('Sincronizando…');const j=await api({action:'resync',id:+t.dataset.sync});await overview();say(`Pronto: ${j.inGroup} corridas do grupo.`)}
+    else if(t.id==='saveMeta'){await api({action:'setMeta',meta_km:$('#meta').value});say('Meta salva.')}
+    else if(t.id==='sub'){const j=await api({action:'subscribe'});await overview();say(j.id?'Webhook ativado.':'Strava respondeu: '+JSON.stringify(j).slice(0,120))}
+    else if(t.id==='fill'){const j=await api({action:'fillDetails'});say(j.filled+' atividades completadas.')}
+    else if(t.id==='loadActs'){await acts()}
+    else if(t.dataset.v){await api({action:'setValid',id:+t.dataset.v,valid:t.dataset.ok==='1'});await acts();say('Atualizado.')}
+  }catch(err){say(err.message);if(t.id==='go'){KEY=''}}
+});
+if(KEY)overview().catch(()=>{KEY=''});
+</script>
+</body>
+</html>

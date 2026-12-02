@@ -1,0 +1,12 @@
+{
+  "name": "runners-filadelfia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ranking de corrida do grupo Runners Filadélfia (IPB), com dados do Strava",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
