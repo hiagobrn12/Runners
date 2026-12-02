@@ -72,6 +72,16 @@ main{max-width:980px;margin:0 auto;padding:22px 16px 56px}
 .bar{height:12px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
 
+.celeb{position:fixed;inset:0;z-index:200;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#0b7a39,#00331A);color:#fff;animation:celebio 3.2s ease forwards;cursor:pointer;overflow:hidden}
+.celeb>div{position:relative;z-index:1}
+.celeb h2{font-family:var(--display);font-weight:800;font-size:clamp(54px,16vw,150px);line-height:.95;margin:0;text-transform:uppercase;animation:celebpop .7s cubic-bezier(.2,1.4,.4,1) both}
+.celeb p{font-size:clamp(18px,4.6vw,30px);margin:14px 0 0;opacity:.92}
+.celeb .big{font-family:var(--display);font-weight:800;font-size:clamp(34px,10vw,72px);color:#E8B93C;margin-top:10px}
+.celeb i{position:absolute;top:-10%;font-style:normal;font-size:28px;animation:celebfall 2.6s linear infinite}
+@keyframes celebio{0%{opacity:0}8%{opacity:1}88%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes celebpop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes celebfall{to{transform:translateY(120vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.celeb i,.celeb h2{animation:none}}
 .share-bar{margin:0 0 14px}
 .linkbtn{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:15px;padding:8px 12px;border-radius:999px;text-decoration:underline;text-underline-offset:3px}
 .linkbtn:hover{color:var(--accent)}
@@ -541,6 +551,17 @@ async function syncAth(btn){
     if(nb){nb.disabled=true;nb.textContent='Atualizado ✓';setTimeout(()=>{nb.textContent=old;nb.disabled=false},2500)}
   }catch(e){btn.textContent='Tente de novo';setTimeout(()=>{btn.textContent=old;btn.disabled=false},2500)}
 }
+function celebrate(){
+  try{
+    if(!DATA||!MONTH||MONTH.acc||!DATA.month||!DATA.month.isCurrent)return;
+    const T=totals();if(!(T.km>=MONTH.meta&&MONTH.meta>0))return;
+    const el=document.createElement('div');el.className='celeb';el.setAttribute('role','status');
+    const em=['🎉','🏃','✨','🥇','🎊'];let conf='';
+    for(let i=0;i<26;i++)conf+=`<i style="left:${Math.round(Math.random()*96)}%;animation-delay:${(Math.random()*2.2).toFixed(2)}s;font-size:${20+Math.round(Math.random()*22)}px">${em[i%em.length]}</i>`;
+    el.innerHTML=conf+`<div><h2>Meta batida!</h2><div class="big">${fmt(T.km)} km</div><p>O grupo passou de ${Math.round(MONTH.meta)} km em ${esc(MONTH.name||'este mês')}. Parabéns, Runners!</p></div>`;
+    el.addEventListener('click',()=>el.remove());document.body.appendChild(el);setTimeout(()=>el.remove(),3300);
+  }catch(e){}
+}
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-act],[data-ath],[data-month],[data-sync]');if(!t)return;
   if(t.dataset.sync){syncAth(t);return}
@@ -559,6 +580,7 @@ try{if(localStorage.getItem('rf-theme')==='night')document.documentElement.class
 addEventListener('hashchange',route);
 (async()=>{
   await reload();
+  celebrate();
   const q=new URLSearchParams(location.search).get('strava');
   if(q){
     const M={ok:'Conectado! Suas corridas já estão no ranking.',pendente:'Conectado! O administrador vai liberar seu nome no ranking.',cancelado:'Conexão cancelada.',permissao:'Para entrar no ranking, autorize a leitura das suas atividades.',erro:'Não foi possível conectar. Tente de novo.'};
