@@ -123,7 +123,7 @@ tr.t1 .pos{color:var(--gold)} tr.t2 .pos{color:var(--silver)} tr.t3 .pos{color:v
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:stretch}
 .person{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;text-align:left}
 .pbtn{display:flex;gap:14px;align-items:center;flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
-.sync{flex:none;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:700;font-size:13px;cursor:pointer}
+.sync{flex:none;min-height:36px;padding:6px 12px;line-height:1.2;max-width:110px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:700;font-size:13px;cursor:pointer}
 .sync[disabled]{opacity:.6;cursor:default}
 .person b{display:block;font-size:17px}
 .person .sub{color:var(--muted);font-size:14px}
@@ -292,7 +292,7 @@ function viewRecordes(){
 function viewPart(){
   return head('Grupo','Participantes','Toque em um atleta para ver o perfil.')+
   `<div class="join"><p><b>Quer correr com a gente?</b><br><span class="dim">Conecte seu Strava. Seu nome entra no ranking assim que você conectar. Corridas marcadas como "Somente eu" no Strava não aparecem.</span></p><button class="btn strava" data-act="connect">Conectar com o Strava</button></div>`+
-  (A.length?`<div class="grid">${A.map(a=>`<div class="person"><button class="pbtn" data-ath="${a.id}">${av(a,'m','span')}<span><b>${esc(a.name)}</b>${a.flag?`<span class="tag">${TAGS[a.flag.t]}</span> `:''}<span class="sub num">${fmt(a.km)} km · ${a.n} atividades</span></span></button><button class="sync" data-sync="${a.id}" aria-label="Sincronizar atividades de ${esc(a.name)}">Sincronizar</button></div>`).join('')}</div>`:'<div class="empty">Nenhum atleta liberado ainda.</div>');
+  (A.length?`<div class="grid">${A.map(a=>`<div class="person"><button class="pbtn" data-ath="${a.id}">${av(a,'m','span')}<span><b>${esc(a.name)}</b>${a.flag?`<span class="tag">${TAGS[a.flag.t]}</span> `:''}<span class="sub num">${fmt(a.km)} km · ${a.n} atividades</span></span></button><button class="sync" data-sync="${a.id}" aria-label="Atualizar atividades de ${esc(a.name)}">Atualizar atividades</button></div>`).join('')}</div>`:'<div class="empty">Nenhum atleta liberado ainda.</div>');
 }
 
 function viewChamp(){
@@ -527,7 +527,7 @@ async function reload(month){
 }
 async function syncAth(btn){
   if(btn.disabled)return;
-  const old=btn.textContent;btn.disabled=true;btn.textContent='Sincronizando…';
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Atualizando…';
   try{
     const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:+btn.dataset.sync})});
     const j=await r.json().catch(()=>({}));
