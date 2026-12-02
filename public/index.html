@@ -81,8 +81,8 @@ main{max-width:980px;margin:0 auto;padding:22px 16px 56px}
 .pod .who{font-weight:600;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
 .pod .km{font-family:var(--display);font-size:26px;font-weight:800}
 .pod .acts{color:var(--muted);font-size:13px}
-.step{width:100%;border-radius:12px 12px 0 0;display:grid;place-items:start center;padding-top:8px;font-family:var(--display);font-size:34px;font-weight:800;color:#fff}
-.p1 .step{height:92px;background:var(--gold)} .p2 .step{height:64px;background:var(--silver)} .p3 .step{height:46px;background:var(--bronze)}
+.step{width:100%;border-radius:12px 12px 0 0;display:grid;place-items:center;line-height:1;font-family:var(--display);font-size:32px;font-weight:800;color:#fff}
+.p1 .step{height:92px;background:var(--gold)} .p2 .step{height:72px;background:var(--silver)} .p3 .step{height:58px;background:var(--bronze)}
 
 .avatar{border:0;padding:0;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;color:#fff;flex:none;position:relative;overflow:hidden}
 .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -384,13 +384,13 @@ async function renderCard(fk,sk){
   // pódio
   const list=ranked();
   if(!list.length){T('Ainda sem corridas registradas',W/2,F.top+200,{s:40,a:'center',c:P.sub,max:W-2*pad})}
-  const hs={1:150*ps,2:112*ps,3:84*ps},rad={1:104*ps,2:82*ps,3:82*ps};
+  const hs={1:150*ps,2:120*ps,3:98*ps},rad={1:104*ps,2:82*ps,3:82*ps};
   const yB=F.top+hs[1]+150*k+6+2*rad[1];
   [[2,215],[1,540],[3,865]].forEach(([rank,x])=>{
     const a=list[rank-1];if(!a)return;
     const h=hs[rank],r=rad[rank],ped=yB-h,medal=[0,P.gold,P.silver,P.bronze][rank];
     g.fillStyle=medal;rr(g,x-135,ped,270,h,[18,18,0,0]);g.fill();
-    T(rank+'º',x,ped+h*.68,{d:1,w:800,s:Math.round(56*k),c:'#fff',a:'center'});
+    const rs=Math.min(Math.round(56*k),Math.round(hs[3]*.62));T(rank+'º',x,ped+h/2+rs*.34,{d:1,w:800,s:rs,c:'#fff',a:'center'});
     T(`${a.n} atividade${a.n>1?'s':''}`,x,ped-20*k,{s:Math.round(25*k),c:P.sub,a:'center'});
     T(fmt(a.km)+' km',x,ped-64*k,{d:1,w:800,s:Math.round(58*k),a:'center'});
     T(a.name,x,ped-116*k,{w:600,s:Math.round(31*k),a:'center',max:300});
