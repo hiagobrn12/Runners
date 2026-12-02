@@ -19,14 +19,24 @@ module.exports = async (req, res) => {
     const { data: existing } = await db().from('athletes').select('status').eq('id', a.id).maybeSingle();
     const row = { id: a.id, name, photo_url: a.profile && /^https:/.test(a.profile) ? a.profile : null,
       access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at, scope };
-    if (!existing || existing.status === 'deauthorized') row.status = 'pending';
+    if (!existing || existing.status === 'deauthorized') {
+      row.status = 'pending';
+      // Aprovação automática (desligue com AUTO_APPROVE=0), respeitando o limite de atletas do Strava.
+      if (process.env.AUTO_APPROVE !== '0') {
+        const max = parseInt(process.env.MAX_ATHLETES || '10', 10);
+        const { data: act } = await db().from('athletes').select('id').eq('status', 'active');
+        if ((act || []).length < max) row.status = 'active';
+      }
+    }
     const { error: e1 } = await db().from('athletes').upsert(row, { onConflict: 'id' });
     if (e1) throw e1;
     try {
       const { data: ath } = await db().from('athletes').select('*').eq('id', a.id).single();
       await syncAthlete(ath, { details: 10 });
     } catch (e) { console.error('sync inicial', e.message); }
-    const status = existing && existing.status === 'active' ? 'ok' : 'pendente';
+    try { await S.ensureWebhook(); } catch (e) { console.error('webhook', e.message); }
+    const { data: now } = await db().from('athletes').select('status').eq('id', a.id).maybeSingle();
+    const status = now && now.status === 'active' ? 'ok' : 'pendente';
     return back(res, status);
   } catch (e) {
     console.error(e);

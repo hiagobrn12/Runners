@@ -1,5 +1,6 @@
 const { db } = require('../lib/db');
 const { syncAthlete, fillDetails } = require('../lib/sync');
+const { ensureWebhook } = require('../lib/strava');
 // Diário: recupera corridas perdidas e completa as melhores marcas pendentes.
 module.exports = async (req, res) => {
   if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).end();
@@ -12,5 +13,6 @@ module.exports = async (req, res) => {
     } catch (e) { out.push({ id: a.id, error: e.message }); }
   }
   const filled = await fillDetails(40);
-  res.status(200).json({ out, filled });
+  let webhook; try { webhook = await ensureWebhook(); } catch (e) { webhook = 'erro: ' + e.message; }
+  res.status(200).json({ out, filled, webhook });
 };
