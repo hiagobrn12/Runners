@@ -120,8 +120,7 @@ tr.t1 .pos{color:var(--gold)} tr.t2 .pos{color:var(--silver)} tr.t3 .pos{color:v
 .act small{color:var(--muted);display:block}
 .act .r{text-align:right}
 
-.grid{display:grid;gap:12px;grid-template-columns:1fr}
-@media(min-width:620px){.grid{grid-template-columns:repeat(2,1fr)}}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));align-items:stretch}
 .person{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;text-align:left}
 .pbtn{display:flex;gap:14px;align-items:center;flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
 .sync{flex:none;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:700;font-size:13px;cursor:pointer}
