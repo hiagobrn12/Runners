@@ -122,7 +122,10 @@ tr.t1 .pos{color:var(--gold)} tr.t2 .pos{color:var(--silver)} tr.t3 .pos{color:v
 
 .grid{display:grid;gap:12px;grid-template-columns:1fr}
 @media(min-width:620px){.grid{grid-template-columns:repeat(2,1fr)}}
-.person{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;text-align:left}
+.person{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;width:100%;text-align:left}
+.pbtn{display:flex;gap:14px;align-items:center;flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.sync{flex:none;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:700;font-size:13px;cursor:pointer}
+.sync[disabled]{opacity:.6;cursor:default}
 .person b{display:block;font-size:17px}
 .person .sub{color:var(--muted);font-size:14px}
 .join{background:var(--soft);border:1px dashed var(--accent);border-radius:16px;padding:16px;margin:18px 0;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -290,7 +293,7 @@ function viewRecordes(){
 function viewPart(){
   return head('Grupo','Participantes','Toque em um atleta para ver o perfil.')+
   `<div class="join"><p><b>Quer correr com a gente?</b><br><span class="dim">Conecte seu Strava. Seu nome entra no ranking assim que você conectar. Corridas marcadas como "Somente eu" no Strava não aparecem.</span></p><button class="btn strava" data-act="connect">Conectar com o Strava</button></div>`+
-  (A.length?`<div class="grid">${A.map(a=>`<button class="person" data-ath="${a.id}">${av(a,'m','span')}<span><b>${esc(a.name)}</b>${a.flag?`<span class="tag">${TAGS[a.flag.t]}</span> `:''}<span class="sub num">${fmt(a.km)} km · ${a.n} atividades</span></span></button>`).join('')}</div>`:'<div class="empty">Nenhum atleta liberado ainda.</div>');
+  (A.length?`<div class="grid">${A.map(a=>`<div class="person"><button class="pbtn" data-ath="${a.id}">${av(a,'m','span')}<span><b>${esc(a.name)}</b>${a.flag?`<span class="tag">${TAGS[a.flag.t]}</span> `:''}<span class="sub num">${fmt(a.km)} km · ${a.n} atividades</span></span></button><button class="sync" data-sync="${a.id}" aria-label="Sincronizar atividades de ${esc(a.name)}">Sincronizar</button></div>`).join('')}</div>`:'<div class="empty">Nenhum atleta liberado ainda.</div>');
 }
 
 function viewChamp(){
@@ -523,8 +526,22 @@ async function reload(month){
   try{await load(month);route()}
   catch(e){$('#app').innerHTML=`<div class="msgbox"><p><b>Não foi possível carregar o ranking agora.</b></p><button class="btn" data-act="retry">Tentar de novo</button></div>`}
 }
+async function syncAth(btn){
+  if(btn.disabled)return;
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Sincronizando…';
+  try{
+    const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:+btn.dataset.sync})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'erro');
+    if(j.recent){btn.textContent='Já está em dia';setTimeout(()=>{btn.textContent=old;btn.disabled=false},2500);return}
+    await load(DATA.month&&DATA.month.key);route();
+    const nb=document.querySelector('[data-sync="'+btn.dataset.sync+'"]');
+    if(nb){nb.disabled=true;nb.textContent='Atualizado ✓';setTimeout(()=>{nb.textContent=old;nb.disabled=false},2500)}
+  }catch(e){btn.textContent='Tente de novo';setTimeout(()=>{btn.textContent=old;btn.disabled=false},2500)}
+}
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-act],[data-ath],[data-month]');if(!t)return;
+  const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-act],[data-ath],[data-month],[data-sync]');if(!t)return;
+  if(t.dataset.sync){syncAth(t);return}
   if(t.dataset.tab){location.hash='#'+t.dataset.tab;scrollTo(0,0)}
   else if(t.dataset.go){location.hash='#'+t.dataset.go;scrollTo(0,0)}
   else if(t.dataset.rec){state.rec=t.dataset.rec;route()}
