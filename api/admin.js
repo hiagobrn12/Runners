@@ -61,7 +61,8 @@ module.exports = async (req, res) => {
       case 'setStart': {
         const v = String(b.group_start || '');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < '2025-01-01' || v > new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Data inválida.' });
-        await db().from('settings').upsert({ key: 'group_start', value: v }, { onConflict: 'key' });
+        const { error: se } = await db().from('settings').upsert({ key: 'group_start', value: JSON.stringify(v) }, { onConflict: 'key' });
+        if (se) { console.error('setStart', se.message); return res.status(500).json({ error: 'Não foi possível salvar a data.' }); }
         // Busca o histórico de cada atleta ativo desde a nova data (as melhores marcas completam depois).
         const { data: act } = await db().from('athletes').select('*').eq('status', 'active');
         let ok = 0, fail = 0;

@@ -64,7 +64,7 @@ document.addEventListener('click',async e=>{const t=e.target;
     if(t.id==='go'){KEY=$('#pw').value;await overview();try{sessionStorage.setItem('rf-admin',KEY)}catch(e){}}
     else if(t.dataset.s){await api({action:'setStatus',id:+t.dataset.id,status:t.dataset.s});await overview();say('Atualizado.')}
     else if(t.dataset.sync){say('Sincronizando…');const j=await api({action:'resync',id:+t.dataset.sync});await overview();say(`Pronto: ${j.inGroup} corridas do grupo.`)}
-    else if(t.id==='saveStart'){const v=$('#gstart').value;if(!v){say('Escolha a data.');return}if(!confirm('Buscar o histórico desde '+v+'? Isso usa requisições do Strava.'))return;say('Buscando histórico…');const r=await api({action:'setStart',group_start:v});say(r&&r.ok?'Histórico buscado de '+r.atletas+' atleta(s)'+(r.falhas?' ('+r.falhas+' falha(s))':'')+'. Agora complete as melhores marcas.':'Não foi possível.')}
+    else if(t.id==='saveStart'){const v=$('#gstart').value;if(!v){say('Escolha a data.');return}if(!confirm('Buscar o histórico desde '+v+'? Isso usa requisições do Strava.'))return;say('Buscando histórico…');const r=await api({action:'setStart',group_start:v});say(r&&r.error?r.error:r&&r.ok?'Histórico buscado de '+r.atletas+' atleta(s)'+(r.falhas?' ('+r.falhas+' falha(s))':'')+'. Agora complete as melhores marcas.':'Não foi possível.')}
     else if(t.id==='saveMeta'){await api({action:'setMeta',meta_km:$('#meta').value});say('Meta salva.')}
     else if(t.id==='sub'){const j=await api({action:'subscribe'});await overview();say(j.id?'Webhook ativado.':'Strava respondeu: '+JSON.stringify(j).slice(0,120))}
     else if(t.id==='fill'){const j=await api({action:'fillDetails',force:true});say(j.filled+' atividades refeitas. '+JSON.stringify(j.diag||[]),60000)}
