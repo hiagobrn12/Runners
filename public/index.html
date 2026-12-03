@@ -272,7 +272,7 @@ function connectBox(msg){
 }
 function viewRanking(){
   const list=ranked(),T=totals(),pct=Math.min(100,T.km/Math.max(1,MONTH.meta)*100);
-  const chips=DATA.months.length>1?`<div class="chips" role="group" aria-label="Período" style="margin:14px 0">${DATA.months.slice().reverse().map(m=>`<button class="chip" aria-pressed="${MONTH.key===m.key}" data-month="${m.key}">${m.short}</button>`).join('')}<button class="chip" aria-pressed="${MONTH.acc}" data-month="acc">Acumulado</button></div>`:'';
+  const chips=DATA.months.length>1?`<div class="chips" role="group" aria-label="Período" style="margin:14px 0">${DATA.months.map(m=>`<button class="chip" aria-pressed="${MONTH.key===m.key}" data-month="${m.key}">${m.short}</button>`).join('')}<button class="chip" aria-pressed="${MONTH.acc}" data-month="acc">Acumulado</button></div>`:'';
   const lead=(MONTH.acc?'Acumulado desde o início do grupo':MONTH.isCurrent?'Parcial de '+dd(TODAY):'Mês encerrado')+' · por quilômetros corridos';
   const top=head(MONTH.acc?'Ranking acumulado':'Ranking do mês',MONTH.acc?'Acumulado':MONTH.label,lead)+chips;
   if(!list.length)return top+connectBox('Ainda não há corridas registradas neste período.');
