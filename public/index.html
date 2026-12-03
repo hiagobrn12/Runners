@@ -72,6 +72,18 @@ main{max-width:980px;margin:0 auto;padding:22px 16px 56px}
 .bar{height:12px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
 
+.proj svg{width:100%;height:auto;display:block;margin-top:8px}
+.proj .ln{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.proj .txt{font:600 11px var(--body,inherit);fill:var(--muted)}
+.proj .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px}
+.proj .lg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.medals{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:14px 0}
+.medal{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:12px;padding:10px}
+.medal .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:linear-gradient(145deg,#E8B93C,#B8860B);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.medal b{display:block;font-size:13.5px;line-height:1.2}
+.medal small{display:block;color:var(--muted);font-size:12px;line-height:1.2;margin-top:2px}
+.medal.off{opacity:.55}
+.medal.off .ic{background:var(--line);box-shadow:none;filter:grayscale(1)}
 .celeb{position:fixed;inset:0;z-index:200;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#0b7a39,#00331A);color:#fff;animation:celebio 5.2s ease forwards;cursor:pointer;overflow:hidden}
 .celeb>div{position:relative;z-index:1}
 .celeb h2{font-family:var(--display);font-weight:800;font-size:clamp(54px,16vw,150px);line-height:.95;margin:0;text-transform:uppercase;animation:celebpop .7s cubic-bezier(.2,1.4,.4,1) both}
@@ -285,8 +297,41 @@ function viewRanking(){
     ${lastStat}
     <div class="stat"><b class="num">${fmt(T.km/T.n)}</b><span>km médios por atividade</span></div>
   </div>
+  ${projection()}
   ${kudos?`<div class="section"><h2>O grupo colocou para correr</h2><p class="dim">Reconhecimento sem pontos no ranking: quem começou, quem voltou e quem não falha.</p><div class="kudos">${kudos}</div></div>`:''}
   ${feed?`<div class="section"><h2>Atividades recentes</h2><div class="card acts-list">${feed}</div></div>`:''}`;
+}
+
+const ACH={k5:['👟','Primeiros 5 km','Uma corrida de 5 km ou mais'],k10:['🔟','10 km numa corrida','Uma corrida de 10 km ou mais'],k21:['🏅','Meia maratona','Uma corrida de 21,1 km'],m50:['🌱','50 km no mês','Somar 50 km em um mês'],m100:['🔥','100 km no mês','Somar 100 km em um mês'],s3:['📅','3 dias seguidos','Correr 3 dias seguidos'],s7:['⚡','7 dias seguidos','Correr 7 dias seguidos']};
+function projection(){
+  const S=DATA.series;if(!S||MONTH.acc)return '';
+  const meta=MONTH.meta,dim=S.dim,el=S.elapsed,cum=S.cum,km=cum[el-1]||0;
+  const cur=MONTH.isCurrent,showProj=cur&&el>=3&&el<dim;
+  const proj=showProj?km/el*dim:null;
+  const W=340,H=190,pl=36,pr=12,pt=14,pb=26,ymax=Math.max(meta,proj||0,km)*1.08;
+  const X=d=>pl+(d-1)/Math.max(1,dim-1)*(W-pl-pr),Y=v=>H-pb-v/ymax*(H-pb-pt);
+  const pts=cum.map((v,i)=>`${X(i+1).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const ideal=`${X(1)},${Y(0)} ${X(dim)},${Y(meta)}`;
+  const pj=showProj?`<polyline class="ln" style="stroke:var(--gold);stroke-dasharray:2 7" points="${X(el).toFixed(1)},${Y(km).toFixed(1)} ${X(dim).toFixed(1)},${Y(proj).toFixed(1)}"/>`:'';
+  const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quilômetros acumulados do grupo no mês, comparados à meta">
+    <line x1="${pl}" x2="${W-pr}" y1="${Y(meta)}" y2="${Y(meta)}" stroke="var(--line)"/>
+    <text class="txt" x="${pl-6}" y="${Y(meta)+4}" text-anchor="end">${Math.round(meta)}</text>
+    <text class="txt" x="${pl-6}" y="${Y(0)+4}" text-anchor="end">0</text>
+    <text class="txt" x="${pl}" y="${H-6}">dia 1</text><text class="txt" x="${W-pr}" y="${H-6}" text-anchor="end">dia ${dim}</text>
+    <polyline class="ln" style="stroke:var(--silver);stroke-width:2;stroke-dasharray:5 5" points="${ideal}"/>
+    ${pj}
+    <polyline class="ln" style="stroke:var(--accent)" points="${pts}"/>
+    <circle cx="${X(el).toFixed(1)}" cy="${Y(km).toFixed(1)}" r="5" fill="var(--accent)"/>
+  </svg>`;
+  let msg;
+  if(!cur)msg=`O mês fechou com <b>${fmt(km)} km</b>, ${Math.round(km/meta*100)}% da meta.`;
+  else if(km>=meta)msg=`<b>Meta batida!</b> O grupo já passou de ${Math.round(meta)} km. Cada km a mais é bônus.`;
+  else if(!showProj)msg='A projeção aparece a partir do 3º dia do mês.';
+  else{
+    const left=dim-el,need=meta-km,per=left>0?need/left:need;
+    msg=proj>=meta?`No ritmo atual, o grupo fecha o mês com cerca de <b>${fmt(proj)} km</b>. A meta está no caminho!`:`No ritmo atual, o grupo fecha o mês com cerca de <b>${fmt(proj)} km</b>. Para chegar a ${Math.round(meta)} km, faltam <b>${fmt(per)} km por dia</b> nos ${left} dias que restam.`;
+  }
+  return `<div class="section proj"><h2>Rumo à meta</h2><div class="card" style="padding:16px"><p style="margin:0">${msg}</p>${svg}<div class="lg"><span><i style="border-color:var(--accent)"></i>Km do grupo</span><span><i style="border-color:var(--silver);border-top-style:dashed"></i>Ritmo da meta</span>${showProj?'<span><i style="border-color:var(--gold);border-top-style:dotted"></i>Projeção</span>':''}</div></div></div>`;
 }
 
 function viewRecordes(){
@@ -340,6 +385,7 @@ function profile(id){
       <div><b class="num">${a.n?fmt(a.km/a.n):'0,0'}</b><span>km por atividade</span></div>
       <div><b class="num">${a.days}</b><span>dias com corrida</span></div>
     </div>
+    <h3>Conquistas <span class="dim" style="font-size:14px;font-weight:500">${Object.keys(a.ach||{}).length} de ${Object.keys(ACH).length}</span></h3><div class="medals">${Object.entries(ACH).map(([k,[ic,t,h]])=>{const d=(a.ach||{})[k];return `<div class="medal${d?'':' off'}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d?'Em '+ddmm(d):h}</small></span></div>`}).join('')}</div>
     <h3>Melhores marcas</h3><div class="kv">${marks||'<span class="dim">Ainda sem marcas.</span>'}</div>
     <h3>Últimas atividades</h3>${rec||'<p class="dim">Sem atividades no período.</p>'}
     <p style="margin-top:16px"><a class="btn strava block" href="${a.url}" target="_blank" rel="noopener">Ver perfil no Strava</a></p>
