@@ -67,7 +67,7 @@ document.addEventListener('click',async e=>{const t=e.target;
     else if(t.id==='saveStart'){const v=$('#gstart').value;if(!v){say('Escolha a data.');return}if(!confirm('Buscar o histórico desde '+v+'? Isso usa requisições do Strava.'))return;say('Buscando histórico…');const r=await api({action:'setStart',group_start:v});say(r&&r.error?r.error:r&&r.ok?'Histórico buscado de '+r.atletas+' atleta(s)'+(r.falhas?' ('+r.falhas+' falha(s))':'')+'. Agora complete as melhores marcas.':'Não foi possível.')}
     else if(t.id==='saveMeta'){await api({action:'setMeta',meta_km:$('#meta').value});say('Meta salva.')}
     else if(t.id==='sub'){const j=await api({action:'subscribe'});await overview();say(j.id?'Webhook ativado.':'Strava respondeu: '+JSON.stringify(j).slice(0,120))}
-    else if(t.id==='fill'){const j=await api({action:'fillDetails',force:true});say(j.filled+' atividades refeitas. '+JSON.stringify(j.diag||[]),60000)}
+    else if(t.id==='fill'){say('Buscando melhores marcas…',60000);const j=await api({action:'fillDetails'});say(j.filled+' atividades completadas. '+(j.remaining?'Ainda faltam '+j.remaining+' — clique de novo.':'Tudo completo!'),60000)}
     else if(t.id==='loadActs'){await acts()}
     else if(t.dataset.v){await api({action:'setValid',id:+t.dataset.v,valid:t.dataset.ok==='1'});await acts();say('Atualizado.')}
   }catch(err){say(err.message);if(t.id==='go'){KEY=''}}

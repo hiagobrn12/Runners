@@ -40,7 +40,8 @@ module.exports = async (req, res) => {
         const filled = await fillDetails(40);
         const dg = require('../lib/sync').diag;
         console.log('DIAG marcas ' + JSON.stringify(dg));
-        return res.json({ ok: true, filled, diag: dg });
+        const { data: pend } = await db().from('activities').select('id').eq('details_fetched', false).eq('valid', true);
+        return res.json({ ok: true, filled, remaining: (pend || []).length, diag: dg });
       }
       case 'activities': {
         let q = db().from('activities').select('id,athlete_id,name,start_local,distance_m,moving_s,valid,invalid_reason').order('start_local', { ascending: false }).limit(60);
