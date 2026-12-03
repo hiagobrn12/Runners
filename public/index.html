@@ -153,6 +153,7 @@ tr.t1 .pos{color:var(--gold)} tr.t2 .pos{color:var(--silver)} tr.t3 .pos{color:v
 .join p{max-width:46ch}
 
 .champ{display:flex;align-items:center;gap:14px;padding:16px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.hcat{padding:16px}
 .live{border:2px solid var(--accent);background:linear-gradient(180deg,var(--soft),var(--surface));border-radius:20px;padding:16px;margin:18px 0}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:22px 16px;text-align:center;color:var(--muted);background:var(--surface)}
 
@@ -357,17 +358,30 @@ function viewPart(){
   (A.length?`<div class="grid">${A.map(a=>`<div class="person"><button class="pbtn" data-ath="${a.id}">${av(a,'m','span')}<span><b>${esc(a.name)}</b>${a.flag?`<span class="tag">${TAGS[a.flag.t]}</span> `:''}<span class="sub num">${fmt(a.km)} km · ${a.n} atividades</span></span></button><button class="sync" data-sync="${a.id}" aria-label="Atualizar atividades de ${esc(a.name)}">Atualizar</button></div>`).join('')}</div>`:'<div class="empty">Nenhum atleta liberado ainda.</div>');
 }
 
+const HCAT=[
+  ['km','🏃','Km','km',w=>[fmt(w.km)+' km',w.n+(w.n===1?' corrida':' corridas')]],
+  ['medals','🏅','Medalhas','medals',w=>[w.n+(w.n===1?' medalha':' medalhas'),w.days+' dias com corrida']],
+  ['constant','⚡','Constância','constant',w=>[w.days+(w.days===1?' dia':' dias'),'com corrida · sequência de '+w.streak+(w.streak===1?' dia':' dias')]],
+  ['evolve','📈','Mais evoluiu','evolve',w=>['+'+fmt(w.delta)+' km','de '+fmt(w.prev)+' para '+fmt(w.km)+' km']]
+];
+function hallMonth(){
+  const ms=DATA.months,live=DATA.live.month;
+  if(state.hm&&ms.some(m=>m.key===state.hm))return state.hm;
+  const closed=ms.filter(m=>m.key!==live);
+  return (closed.length?closed[closed.length-1]:ms[ms.length-1]).key;
+}
+function hallData(m){
+  const h=(DATA.hall||{})[m]||{},isLive=m===DATA.live.month,lab=(DATA.months.find(x=>x.key===m)||{}).label||m;
+  const cats=HCAT.map(([k,ic,t,src,f])=>({k,ic,t,w:(h[src]||[]).map(x=>{const a=byId(x.id);if(!a)return null;const [big,sub]=f(x);return {a,big,sub}}).filter(Boolean)}));
+  return {m,isLive,lab,cats,any:cats.some(c=>c.w.length)};
+}
 function viewChamp(){
-  const L=DATA.live,a=L.leader?byId(L.leader.athleteId):null;
-  const first=DATA.months[0].label;
-  const liveBox=a?`<div class="live"><p class="eyebrow">Em disputa agora · ${L.label}</p>
-    <div class="champ" style="padding:12px 0 4px">${av(a,'m')}<div style="flex:1;min-width:0"><b style="font-size:20px">${esc(a.name)}</b><div class="dim">${L.leader.gapKm!=null?'lidera com '+fmt(L.leader.gapKm)+' km de vantagem':'único com corridas no mês'}</div></div><div class="big num" style="color:var(--accent);font-size:32px">${fmt(L.leader.km)} km</div></div>
-    ${awardLines(L.month)}<p class="dim" style="margin-top:8px">Faltam ${L.daysLeft} dias para o fechamento do mês.</p></div>`
-    :`<div class="live"><p class="eyebrow">Em disputa agora · ${L.label}</p><p class="dim" style="margin-top:6px">Ainda sem corridas neste mês. Quem sai primeiro?</p></div>`;
-  const hall=DATA.champions.length
-    ?`<div class="card" style="margin-top:14px">${DATA.champions.map(c=>{const w=byId(c.athleteId);return w?`<div class="champ" style="border-bottom:1px solid var(--line)">${av(w,'m')}<div style="flex:1;min-width:0"><div class="eyebrow" style="color:var(--muted)">${c.label}</div><b style="font-size:19px">${esc(w.name)}</b>${awardLines(c.month)}</div><div class="big num" style="color:var(--accent)">${fmt(c.km)} km</div></div>`:''}).join('')}</div>`
-    :`<div class="empty">Nenhum mês foi fechado ainda.<br>O primeiro campeão será o de ${first.toLowerCase()}.</div>`;
-  return head('Histórico','Hall dos campeões','Cada mês fechado coloca o campeão aqui.')+liveBox+hall;
+  const m=hallMonth(),H=hallData(m);
+  const chips=`<div class="chips" role="group" aria-label="Mês" style="margin:14px 0">${DATA.months.map(x=>`<button class="chip" aria-pressed="${x.key===m}" data-hm="${x.key}">${x.short||x.label}${x.key===DATA.live.month?' · em disputa':''}</button>`).join('')}</div>`;
+  const card=c=>`<div class="card hcat"><div class="eyebrow" style="color:var(--muted)">${c.ic} ${c.t} · ${H.isLive?'líder agora':'campeão'}</div>${c.w.length?c.w.map(w=>`<div class="champ" style="padding:10px 0 0">${av(w.a,'l')}<div style="flex:1;min-width:0"><b style="font-size:20px">${esc(w.a.name)}</b><div class="big num" style="color:var(--accent);font-size:28px">${w.big}</div><div class="dim" style="font-size:13.5px">${w.sub}</div></div></div>`).join(''):`<p class="dim" style="margin:8px 0 0">${c.k==='evolve'&&m===DATA.months[0].key?'Disponível a partir do segundo mês.':'Sem dados neste mês.'}</p>`}</div>`;
+  const body=H.any?`<div class="hgrid">${H.cats.map(card).join('')}</div>${H.isLive?`<p class="dim" style="margin-top:8px">Faltam ${DATA.live.daysLeft} dias para o fechamento do mês.</p>`:''}<button class="btn block" data-go="compartilhar" data-card="hall" style="margin-top:16px">Compartilhar Hall dos campeões</button>`
+    :`<div class="empty">Ainda sem corridas em ${H.lab.toLowerCase()}.</div>`;
+  return head('Histórico','Hall dos campeões','Escolha o mês para ver o campeão de cada categoria.')+chips+body;
 }
 
 /* ---------- perfil ---------- */
@@ -446,6 +460,35 @@ async function renderCard(fk,sk){
   if(logo)g.drawImage(logo,pad+8,72,96,96);
   T('RUNNERS FILADÉLFIA',pad+140,112,{d:1,w:800,s:60,fit:1,max:W-pad-140-pad});
   T('IPB Filadélfia',pad+140,158,{s:32,c:P.sub});
+  if(state.card==='hall'){
+    const Hd=hallData(hallMonth());
+    await Promise.all(Hd.cats.filter(c=>c.w[0]&&c.w[0].a.hasPhoto).map(async c=>{imgs[c.w[0].a.id]=await loadImg(photoUrl(c.w[0].a))}));
+    const tb2=F.tY+Math.round(F.ts*.9);
+    T(Hd.isLive?'HALL DOS CAMPEÕES · EM DISPUTA':'HALL DOS CAMPEÕES',pad,F.tY,{d:1,w:700,s:30,c:P.accent,fit:1,max:W-2*pad});
+    T(Hd.lab.toUpperCase(),pad,tb2,{d:1,w:800,s:F.ts,fit:1,max:W-2*pad});
+    const top2=tb2+(fk==='story'?70:44),avail=H-84-top2,gap=20,ph=Math.min(fk==='story'?300:260,Math.floor((avail-3*gap)/4));
+    const used=4*ph+3*gap,y0=top2+Math.max(0,Math.floor((avail-used)/2));
+    const names=w=>joinN(w.map(x=>first(x.a.name)));
+    Hd.cats.forEach((c,i)=>{
+      const py=y0+i*(ph+gap),r=Math.round(ph*.36),cx=pad+28+r,cy=py+ph/2,w0=c.w[0];
+      g.fillStyle=P.panel;rr(g,pad,py,W-2*pad,ph,26);g.fill();
+      const lx=cx+r+28,rx=W-pad-30;
+      T(c.t.toUpperCase(),lx,py+Math.round(ph*.27),{d:1,w:700,s:Math.max(24,Math.round(ph*.15)),c:P.accent});
+      if(w0){
+        circle(cx,cy,r,w0.a,P.gold);
+        const bigS=Math.max(34,Math.min(72,Math.round(ph*.30)));
+        T(w0.big,rx,cy+Math.round(bigS*.34),{d:1,w:800,s:bigS,a:'right',c:P.text});
+        g.font=`800 ${bigS}px ${FD}`;const bw=g.measureText(w0.big).width;
+        T(names(c.w),lx,py+Math.round(ph*.58),{d:1,w:800,s:Math.max(32,Math.round(ph*.25)),fit:1,max:rx-bw-lx-24});
+        T(w0.sub,lx,py+Math.round(ph*.82),{s:Math.max(24,Math.round(ph*.13)),c:P.sub,max:rx-lx});
+      }else{
+        g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle=P.barBg;g.fill();
+        T('Sem dados',lx,py+Math.round(ph*.62),{d:1,w:700,s:Math.max(30,Math.round(ph*.2)),c:P.sub});
+      }
+    });
+    T('Runners Filadélfia · IPB Filadélfia',W/2,H-28,{s:25,c:P.sub,a:'center'});
+    return c;
+  }
   if(state.card==='proj'&&projInfo()){
     const I=projInfo(),sc=H/1350;
     T('PROJEÇÃO DA META · '+String(MONTH.title||'').toUpperCase(),pad,236,{d:1,w:700,s:30,c:P.accent,fit:1,max:W-2*pad});
@@ -579,6 +622,12 @@ function projCaption(){
   else if(I.km>=I.meta)s+=`\n\n🎉 Meta batida! Parabéns, Runners!`;
   return s;
 }
+function hallCaption(){
+  const H=hallData(hallMonth());
+  const L=H.cats.filter(c=>c.w.length).map(c=>`${c.ic} ${c.t}: ${joinN(c.w.map(x=>first(x.a.name)))} (${c.w[0].big})`).join('\n');
+  return `🏆 Hall dos campeões · ${H.lab}${H.isLive?' (em disputa)':''}\n\n${L}\n\nParabéns, Runners! 👏`;
+}
+function curCaption(){return state.card==='hall'?hallCaption():state.card==='proj'?projCaption():caption()}
 function caption(){
   const l=ranked(),T=totals(),pct=Math.round(T.km/Math.max(1,MONTH.meta)*100);
   const com=A.filter(a=>a.flags.some(f=>f.t==='comecou')).map(a=>first(a.name)),vol=A.filter(a=>a.flags.some(f=>f.t==='voltou')).map(a=>first(a.name));
@@ -604,11 +653,12 @@ Vamos juntos! Faltam ${MONTH.daysLeft} dias para fechar o mês.`;
 function viewShare(){
   const chips=(obj,key)=>Object.entries(obj).map(([k,v])=>`<button class="chip" aria-pressed="${state[key]===k}" data-${key}="${k}">${v.label}</button>`).join('');
   return `<button class="btn ghost" data-go="ranking" style="margin-bottom:14px">← Voltar ao ranking</button>`+
-  head('Compartilhar',state.card==='proj'?'Projeção da meta':'Cartão do ranking',state.card==='proj'?'Uma imagem com a projeção da meta do mês, pronta para o grupo.':'Uma imagem pronta para o grupo da igreja no WhatsApp ou para o Status.')+
+  head('Compartilhar',state.card==='hall'?'Hall dos campeões':state.card==='proj'?'Projeção da meta':'Cartão do ranking',state.card==='hall'?'Uma imagem com o campeão de cada categoria no mês escolhido.':state.card==='proj'?'Uma imagem com a projeção da meta do mês, pronta para o grupo.':'Uma imagem pronta para o grupo da igreja no WhatsApp ou para o Status.')+
   `<div class="share-grid">
     <div class="preview"><img id="shareImg" alt="Prévia do cartão do ranking" width="420"></div>
     <div>
-      ${projInfo()?`<div class="opt"><h3>Cartão</h3><div class="chips"><button class="chip" aria-pressed="${state.card!=='proj'}" data-card="rank">Ranking</button><button class="chip" aria-pressed="${state.card==='proj'}" data-card="proj">Projeção da meta</button></div></div>`:''}
+      <div class="opt"><h3>Cartão</h3><div class="chips"><button class="chip" aria-pressed="${state.card==='rank'}" data-card="rank">Ranking</button>${projInfo()?`<button class="chip" aria-pressed="${state.card==='proj'}" data-card="proj">Projeção da meta</button>`:''}<button class="chip" aria-pressed="${state.card==='hall'}" data-card="hall">Hall dos campeões</button></div></div>
+      ${state.card==='hall'?`<div class="opt"><h3>Mês</h3><div class="chips">${DATA.months.map(x=>`<button class="chip" aria-pressed="${x.key===hallMonth()}" data-hm="${x.key}">${x.short||x.label}</button>`).join('')}</div></div>`:''}
       <div class="opt"><h3>Formato</h3><div class="chips">${chips(FORMATS,'fmt')}</div></div>
       <div class="opt"><h3>Estilo</h3><div class="chips">${chips(STYLES,'style')}</div></div>
       <div class="actions">
@@ -617,15 +667,15 @@ function viewShare(){
         <button class="btn ghost block" data-act="copyimg">Copiar imagem</button>
       </div>
       <p class="dim" style="font-size:14px;margin-bottom:16px">No celular, você também pode segurar a imagem e escolher Salvar.</p>
-      <div class="opt"><h3>Mensagem pronta</h3><textarea id="cap" readonly>${(state.card==='proj'?projCaption():caption()).replace(/</g,'&lt;')}</textarea>
+      <div class="opt"><h3>Mensagem pronta</h3><textarea id="cap" readonly>${curCaption().replace(/</g,'&lt;')}</textarea>
       <button class="btn ghost block" data-act="copytext" style="margin-top:10px">Copiar mensagem</button></div>
     </div>
   </div>`;
 }
 async function paintShare(){
-  const my={f:state.fmt,s:state.style,c:state.card};
+  const my={f:state.fmt,s:state.style,c:state.card,h:state.hm};
   const c=await renderCard(state.fmt,state.style);
-  if(my.f!==state.fmt||my.s!==state.style||my.c!==state.card||!$('#shareImg'))return;
+  if(my.f!==state.fmt||my.s!==state.style||my.c!==state.card||my.h!==state.hm||!$('#shareImg'))return;
   lastCanvas=c;$('#shareImg').src=c.toDataURL('image/png');
 }
 const blobOf=()=>new Promise(r=>lastCanvas.toBlob(r,'image/png'));
@@ -634,9 +684,9 @@ async function act(name){
     if(name==='connect'){location.href='/api/auth/strava';return}
     if(name==='copytext'){const t=$('#cap');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}toast('Mensagem copiada.');return}
     if(!lastCanvas){toast('Aguarde a imagem carregar.');return}
-    const blob=await blobOf(),file=new File([blob],(state.card==='proj'?'projecao-meta':'ranking')+'-runners-filadelfia.png',{type:'image/png'});
+    const blob=await blobOf(),file=new File([blob],(state.card==='hall'?'hall-campeoes':state.card==='proj'?'projecao-meta':'ranking')+'-runners-filadelfia.png',{type:'image/png'});
     if(name==='share'){
-      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Runners Filadélfia',text:state.card==='proj'?projCaption():caption()});return}
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Runners Filadélfia',text:curCaption()});return}
       toast('Compartilhar direto não funciona neste navegador. Baixe a imagem ou segure-a para salvar.');return}
     if(name==='download'){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();toast('Se o download não começar, segure a imagem e escolha Salvar.');return}
     if(name==='copyimg'){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Imagem copiada.');return}
@@ -681,8 +731,9 @@ function celebrate(){
   }catch(e){}
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-card],[data-pm],[data-act],[data-ath],[data-month],[data-sync]');if(!t)return;
+  const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-card],[data-pm],[data-act],[data-ath],[data-month],[data-sync],[data-hm]');if(!t)return;
   if(t.dataset.sync){syncAth(t);return}
+  if(t.dataset.hm){state.hm=t.dataset.hm;route();return}
   if(t.dataset.pm){const sh=$('#dlg .sheet'),sc=sh?sh.scrollTop:0;state.pm=t.dataset.pm;profile(state.pid);const n=$('#dlg .sheet');if(n)n.scrollTop=sc;return}
   if(t.dataset.tab){location.hash='#'+t.dataset.tab;scrollTo(0,0)}
   else if(t.dataset.card){state.card=t.dataset.card;if(t.dataset.go){location.hash='#'+t.dataset.go;scrollTo(0,0)}else route()}
