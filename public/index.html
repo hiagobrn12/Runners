@@ -218,7 +218,7 @@ document.getElementById('logo').src=LOGO;
 const TAGS={comecou:'Começou agora',voltou:'Voltou a correr',const:'Mais constante'};
 const REC=[['r1','1 km'],['r5','5 km'],['r10','10 km'],['r15','15 km'],['r21','Meia (21 km)'],['r42','Maratona']];
 const TABS=[['ranking','Ranking'],['recordes','Recordes'],['participantes','Participantes'],['campeoes','Campeões']];
-let state={rec:'r1',fmt:'portrait',style:'green'};
+let state={rec:'r1',fmt:'portrait',style:'green',card:'rank'};
 let DATA=null,A=[],MONTH={},TODAY=new Date();
 
 const $=s=>document.querySelector(s);
@@ -331,7 +331,7 @@ function projection(){
     const left=dim-el,need=meta-km,per=left>0?need/left:need;
     msg=proj>=meta?`No ritmo atual, o grupo fecha o mês com cerca de <b>${fmt(proj)} km</b>. A meta está no caminho!`:`No ritmo atual, o grupo fecha o mês com cerca de <b>${fmt(proj)} km</b>. Para chegar a ${Math.round(meta)} km, faltam <b>${fmt(per)} km por dia</b> nos ${left} dias que restam.`;
   }
-  return `<div class="section proj"><h2>Rumo à meta</h2><div class="card" style="padding:16px"><p style="margin:0">${msg}</p>${svg}<div class="lg"><span><i style="border-color:var(--accent)"></i>Km do grupo</span><span><i style="border-color:var(--silver);border-top-style:dashed"></i>Ritmo da meta</span>${showProj?'<span><i style="border-color:var(--gold);border-top-style:dotted"></i>Projeção</span>':''}</div></div></div>`;
+  return `<div class="section proj"><h2>Rumo à meta</h2><div class="card" style="padding:16px"><p style="margin:0">${msg}</p>${svg}<div class="lg"><span><i style="border-color:var(--accent)"></i>Km do grupo</span><span><i style="border-color:var(--silver);border-top-style:dashed"></i>Ritmo da meta</span>${showProj?'<span><i style="border-color:var(--gold);border-top-style:dotted"></i>Projeção</span>':''}</div><button class="btn block" data-go="compartilhar" data-card="proj" style="margin-top:14px">Compartilhar projeção</button></div></div>`;
 }
 
 function viewRecordes(){
@@ -408,6 +408,7 @@ function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(
 function rr(g,x,y,w,h,r){const t=Array.isArray(r)?r:[r,r,r,r];g.beginPath();g.moveTo(x+t[0],y);g.lineTo(x+w-t[1],y);g.arcTo(x+w,y,x+w,y+t[1],t[1]);g.lineTo(x+w,y+h-t[2]);g.arcTo(x+w,y+h,x+w-t[2],y+h,t[2]);g.lineTo(x+t[3],y+h);g.arcTo(x,y+h,x,y+h-t[3],t[3]);g.lineTo(x,y+t[0]);g.arcTo(x,y,x+t[0],y,t[0]);g.closePath()}
 
 async function renderCard(fk,sk){
+  fk=fk;
   const F=FORMATS[fk],P=STYLES[sk],W=F.W,H=F.H,k=Math.max(.88,F.ps),ps=F.ps;
   const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   try{await Promise.all([document.fonts.load('800 60px "Barlow Condensed"'),document.fonts.load('700 60px "Barlow Condensed"'),document.fonts.load('600 30px Barlow'),document.fonts.load('400 30px Barlow')])}catch(e){}
@@ -432,6 +433,42 @@ async function renderCard(fk,sk){
   if(logo)g.drawImage(logo,pad+8,72,96,96);
   T('RUNNERS FILADÉLFIA',pad+140,112,{d:1,w:800,s:60,fit:1,max:W-pad-140-pad});
   T('IPB Filadélfia',pad+140,158,{s:32,c:P.sub});
+  if(state.card==='proj'&&projInfo()){
+    const I=projInfo(),sc=H/1350;
+    T('PROJEÇÃO DA META · '+String(MONTH.title||'').toUpperCase(),pad,236,{d:1,w:700,s:30,c:P.accent,fit:1,max:W-2*pad});
+    const bigS=fk==='square'?130:fk==='story'?210:170,bigY=236+Math.round(bigS*.92)+30;
+    T(I.showProj?'~'+fmt(I.proj)+' km':fmt(I.km)+' km',pad,bigY,{d:1,w:800,s:bigS,fit:1,max:W-2*pad});
+    T(I.showProj?'previstos para fechar o mês · meta de '+Math.round(I.meta)+' km':'já somados pelo grupo · meta de '+Math.round(I.meta)+' km',pad,bigY+66,{s:34,c:P.sub,fit:1,max:W-2*pad});
+    const ct=bigY+106,msgH=fk==='story'?210:200,chH=Math.min(H-90-msgH-24-ct,fk==='story'?820:620);
+    g.fillStyle=P.panel;rr(g,pad,ct,W-2*pad,chH,24);g.fill();
+    const cl=pad+86,cr=W-pad-36,cT=ct+56,cB=ct+chH-60,ymax=Math.max(I.meta,I.proj||0,I.km)*1.08;
+    const X=d=>cl+(d-1)/Math.max(1,I.dim-1)*(cr-cl),Y=v=>cB-v/ymax*(cB-cT);
+    g.strokeStyle=P.line;g.lineWidth=2;g.setLineDash([]);g.beginPath();g.moveTo(cl,Y(I.meta));g.lineTo(cr,Y(I.meta));g.stroke();
+    g.beginPath();g.moveTo(cl,cB);g.lineTo(cr,cB);g.stroke();
+    T(String(Math.round(I.meta)),cl-14,Y(I.meta)+9,{s:26,c:P.sub,a:'right'});T('0',cl-14,cB+9,{s:26,c:P.sub,a:'right'});
+    T('dia 1',cl,cB+44,{s:26,c:P.sub});T('dia '+I.dim,cr,cB+44,{s:26,c:P.sub,a:'right'});
+    T('META',cr,Y(I.meta)-12,{d:1,w:700,s:26,c:P.sub,a:'right'});
+    g.lineCap='round';g.lineJoin='round';
+    g.strokeStyle=P.sub;g.lineWidth=4;g.setLineDash([14,14]);g.beginPath();g.moveTo(X(1),Y(0));g.lineTo(X(I.dim),Y(I.meta));g.stroke();
+    if(I.showProj){g.strokeStyle=P.gold;g.lineWidth=9;g.setLineDash([1,20]);g.beginPath();g.moveTo(X(I.el),Y(I.km));g.lineTo(X(I.dim),Y(I.proj));g.stroke()}
+    g.setLineDash([]);g.strokeStyle=P.accent;g.lineWidth=9;g.beginPath();I.cum.forEach((v,i)=>{i?g.lineTo(X(i+1),Y(v)):g.moveTo(X(1),Y(v))});g.stroke();
+    g.fillStyle=P.accent;g.beginPath();g.arc(X(I.el),Y(I.km),14,0,7);g.fill();
+    if(I.showProj){g.fillStyle=P.gold;g.beginPath();g.arc(X(I.dim),Y(I.proj),14,0,7);g.fill()}
+    // legenda
+    const ly=ct+34;let lx=cl;g.lineWidth=7;
+    [[P.accent,[],'Km do grupo'],[P.sub,[14,14],'Ritmo da meta']].concat(I.showProj?[[P.gold,[1,16],'Projeção']]:[]).forEach(([c,d,t])=>{
+      g.strokeStyle=c;g.setLineDash(d);g.beginPath();g.moveTo(lx,ly-8);g.lineTo(lx+46,ly-8);g.stroke();g.setLineDash([]);
+      T(t,lx+58,ly,{s:26,c:P.sub});g.font=`600 26px ${FB}`;lx+=58+g.measureText(t).width+34});
+    g.lineCap='butt';
+    // mensagem
+    const my=ct+chH+24;g.fillStyle=P.panel;rr(g,pad,my,W-2*pad,msgH,24);g.fill();
+    T(I.head.toUpperCase(),pad+36,my+60,{d:1,w:800,s:44,c:P.gold});
+    g.font=`600 34px ${FB}`;const words=I.body.split(' ');let line='',yy=my+112;
+    words.forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>W-2*pad-72&&line){T(line,pad+36,yy,{s:34});line=w;yy+=46;g.font=`600 34px ${FB}`}else line=t});
+    T(line,pad+36,yy,{s:34});
+    T('Runners Filadélfia · IPB Filadélfia',W/2,H-28,{s:25,c:P.sub,a:'center'});
+    return c;
+  }
   // título
   const tb=F.tY+Math.round(F.ts*.9);
   T(MONTH.acc?'RANKING ACUMULADO':'RANKING DO MÊS',pad,F.tY,{d:1,w:700,s:30,c:P.accent});
@@ -508,6 +545,27 @@ async function renderCard(fk,sk){
   return c;
 }
 
+function projInfo(){
+  const S=DATA.series;if(!S||MONTH.acc)return null;
+  const meta=MONTH.meta,dim=S.dim,el=S.elapsed,km=S.cum[el-1]||0,cur=MONTH.isCurrent;
+  const showProj=cur&&el>=3&&el<dim,proj=showProj?km/el*dim:null,left=dim-el;
+  const need=Math.max(0,meta-km),per=left>0?need/left:need;
+  let head,body;
+  if(!cur){head='Fechamento';body=`O mês fechou com ${fmt(km)} km, ${Math.round(km/meta*100)}% da meta de ${Math.round(meta)} km.`}
+  else if(km>=meta){head='Meta batida!';body=`O grupo já passou de ${Math.round(meta)} km. Cada km a mais é bônus!`}
+  else if(!showProj){head='Começando';body=`O grupo soma ${fmt(km)} km. A projeção aparece a partir do 3º dia do mês.`}
+  else if(proj>=meta){head='Meta no caminho!';body=`No ritmo atual, o grupo fecha o mês com cerca de ${fmt(proj)} km. Vamos manter o ritmo!`}
+  else{head='Dá para chegar!';body=`Para chegar a ${Math.round(meta)} km, faltam ${fmt(per)} km por dia nos ${left} dias que restam.`}
+  return {meta,dim,el,km,cur,showProj,proj,left,need,per,head,body,cum:S.cum};
+}
+function projCaption(){
+  const I=projInfo();if(!I)return '';
+  let s=`📈 *Runners Filadélfia* · projeção da meta de ${MONTH.name}\n\nO grupo soma ${fmt(I.km)} km, ${Math.round(I.km/I.meta*100)}% da meta de ${Math.round(I.meta)} km.`;
+  if(I.showProj)s+=`\nNo ritmo atual, fechamos o mês com cerca de ${fmt(I.proj)} km.`;
+  if(I.cur&&I.km<I.meta&&I.showProj)s+=I.proj>=I.meta?`\n\nA meta está no caminho! 🎯 Vamos manter o ritmo!`:`\n\nPara bater ${Math.round(I.meta)} km, faltam ${fmt(I.per)} km por dia nos ${I.left} dias que restam. Vamos juntos! 💪`;
+  else if(I.km>=I.meta)s+=`\n\n🎉 Meta batida! Parabéns, Runners!`;
+  return s;
+}
 function caption(){
   const l=ranked(),T=totals(),pct=Math.round(T.km/Math.max(1,MONTH.meta)*100);
   const com=A.filter(a=>a.flags.some(f=>f.t==='comecou')).map(a=>first(a.name)),vol=A.filter(a=>a.flags.some(f=>f.t==='voltou')).map(a=>first(a.name));
@@ -533,10 +591,11 @@ Vamos juntos! Faltam ${MONTH.daysLeft} dias para fechar o mês.`;
 function viewShare(){
   const chips=(obj,key)=>Object.entries(obj).map(([k,v])=>`<button class="chip" aria-pressed="${state[key]===k}" data-${key}="${k}">${v.label}</button>`).join('');
   return `<button class="btn ghost" data-go="ranking" style="margin-bottom:14px">← Voltar ao ranking</button>`+
-  head('Compartilhar','Cartão do ranking','Uma imagem pronta para o grupo da igreja no WhatsApp ou para o Status.')+
+  head('Compartilhar',state.card==='proj'?'Projeção da meta':'Cartão do ranking',state.card==='proj'?'Uma imagem com a projeção da meta do mês, pronta para o grupo.':'Uma imagem pronta para o grupo da igreja no WhatsApp ou para o Status.')+
   `<div class="share-grid">
     <div class="preview"><img id="shareImg" alt="Prévia do cartão do ranking" width="420"></div>
     <div>
+      ${projInfo()?`<div class="opt"><h3>Cartão</h3><div class="chips"><button class="chip" aria-pressed="${state.card!=='proj'}" data-card="rank">Ranking</button><button class="chip" aria-pressed="${state.card==='proj'}" data-card="proj">Projeção da meta</button></div></div>`:''}
       <div class="opt"><h3>Formato</h3><div class="chips">${chips(FORMATS,'fmt')}</div></div>
       <div class="opt"><h3>Estilo</h3><div class="chips">${chips(STYLES,'style')}</div></div>
       <div class="actions">
@@ -545,15 +604,15 @@ function viewShare(){
         <button class="btn ghost block" data-act="copyimg">Copiar imagem</button>
       </div>
       <p class="dim" style="font-size:14px;margin-bottom:16px">No celular, você também pode segurar a imagem e escolher Salvar.</p>
-      <div class="opt"><h3>Mensagem pronta</h3><textarea id="cap" readonly>${caption().replace(/</g,'&lt;')}</textarea>
+      <div class="opt"><h3>Mensagem pronta</h3><textarea id="cap" readonly>${(state.card==='proj'?projCaption():caption()).replace(/</g,'&lt;')}</textarea>
       <button class="btn ghost block" data-act="copytext" style="margin-top:10px">Copiar mensagem</button></div>
     </div>
   </div>`;
 }
 async function paintShare(){
-  const my={f:state.fmt,s:state.style};
+  const my={f:state.fmt,s:state.style,c:state.card};
   const c=await renderCard(state.fmt,state.style);
-  if(my.f!==state.fmt||my.s!==state.style||!$('#shareImg'))return;
+  if(my.f!==state.fmt||my.s!==state.style||my.c!==state.card||!$('#shareImg'))return;
   lastCanvas=c;$('#shareImg').src=c.toDataURL('image/png');
 }
 const blobOf=()=>new Promise(r=>lastCanvas.toBlob(r,'image/png'));
@@ -562,9 +621,9 @@ async function act(name){
     if(name==='connect'){location.href='/api/auth/strava';return}
     if(name==='copytext'){const t=$('#cap');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}toast('Mensagem copiada.');return}
     if(!lastCanvas){toast('Aguarde a imagem carregar.');return}
-    const blob=await blobOf(),file=new File([blob],'ranking-runners-filadelfia.png',{type:'image/png'});
+    const blob=await blobOf(),file=new File([blob],(state.card==='proj'?'projecao-meta':'ranking')+'-runners-filadelfia.png',{type:'image/png'});
     if(name==='share'){
-      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Runners Filadélfia',text:caption()});return}
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Runners Filadélfia',text:state.card==='proj'?projCaption():caption()});return}
       toast('Compartilhar direto não funciona neste navegador. Baixe a imagem ou segure-a para salvar.');return}
     if(name==='download'){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();a.remove();toast('Se o download não começar, segure a imagem e escolha Salvar.');return}
     if(name==='copyimg'){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Imagem copiada.');return}
@@ -609,10 +668,11 @@ function celebrate(){
   }catch(e){}
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-act],[data-ath],[data-month],[data-sync]');if(!t)return;
+  const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-card],[data-act],[data-ath],[data-month],[data-sync]');if(!t)return;
   if(t.dataset.sync){syncAth(t);return}
   if(t.dataset.tab){location.hash='#'+t.dataset.tab;scrollTo(0,0)}
-  else if(t.dataset.go){location.hash='#'+t.dataset.go;scrollTo(0,0)}
+  else if(t.dataset.card){state.card=t.dataset.card;if(t.dataset.go){location.hash='#'+t.dataset.go;scrollTo(0,0)}else route()}
+  else if(t.dataset.go){if(t.dataset.go==='compartilhar')state.card='rank';location.hash='#'+t.dataset.go;scrollTo(0,0)}
   else if(t.dataset.rec){state.rec=t.dataset.rec;route()}
   else if(t.dataset.fmt){state.fmt=t.dataset.fmt;route()}
   else if(t.dataset.style){state.style=t.dataset.style;route()}
