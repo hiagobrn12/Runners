@@ -302,7 +302,14 @@ function viewRanking(){
   ${feed?`<div class="section"><h2>Atividades recentes</h2><div class="card acts-list">${feed}</div></div>`:''}`;
 }
 
-const ACH={k5:['👟','Primeiros 5 km','Uma corrida de 5 km ou mais'],k10:['🔟','10 km numa corrida','Uma corrida de 10 km ou mais'],k21:['🏅','Meia maratona','Uma corrida de 21,1 km'],m50:['🌱','50 km no mês','Somar 50 km em um mês'],m100:['🔥','100 km no mês','Somar 100 km em um mês'],s3:['📅','3 dias seguidos','Correr 3 dias seguidos'],s7:['⚡','7 dias seguidos','Correr 7 dias seguidos']};
+const ACH={k5:['👟','Corrida de 5 km','Uma corrida de 5 km ou mais no mês'],k10:['🔟','Corrida de 10 km','Uma corrida de 10 km ou mais no mês'],k21:['🏅','Meia maratona','Uma corrida de 21,1 km no mês'],m50:['🌱','50 km no mês','Somar 50 km no mês'],m100:['🔥','100 km no mês','Somar 100 km no mês'],s3:['📅','3 dias seguidos','Correr 3 dias seguidos'],s7:['⚡','7 dias seguidos','Correr 7 dias seguidos'],d15:['🗓️','15 dias no mês','Correr em 15 dias diferentes no mês'],w4:['📆','Todas as semanas','Correr em todas as semanas do mês (dias 1–7, 8–14, 15–21 e 22 em diante)']};
+const joinN=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+function awardLines(m){
+  const w=(DATA.awards||{})[m];if(!w)return '';
+  const nm=l=>joinN(l.map(x=>{const t=byId(x.id);return t?esc(first(t.name)):null}).filter(Boolean));
+  const c=nm(w.constant),md=nm(w.medals);
+  return `${c?`<div class="dim" style="font-size:13.5px;margin-top:4px">⚡ Mais constante: <b>${c}</b> · ${w.constant[0].days} dias${w.constant.length>1?' cada':''}</div>`:''}${md?`<div class="dim" style="font-size:13.5px;margin-top:2px">🏅 Mais medalhas: <b>${md}</b> · ${w.medals[0].n}${w.medals.length>1?' cada':''}</div>`:''}`;
+}
 function projection(){
   const S=DATA.series;if(!S||MONTH.acc)return '';
   const meta=MONTH.meta,dim=S.dim,el=S.elapsed,cum=S.cum,km=cum[el-1]||0;
@@ -355,10 +362,10 @@ function viewChamp(){
   const first=DATA.months[0].label;
   const liveBox=a?`<div class="live"><p class="eyebrow">Em disputa agora · ${L.label}</p>
     <div class="champ" style="padding:12px 0 4px">${av(a,'m')}<div style="flex:1;min-width:0"><b style="font-size:20px">${esc(a.name)}</b><div class="dim">${L.leader.gapKm!=null?'lidera com '+fmt(L.leader.gapKm)+' km de vantagem':'único com corridas no mês'}</div></div><div class="big num" style="color:var(--accent);font-size:32px">${fmt(L.leader.km)} km</div></div>
-    <p class="dim" style="margin-top:8px">Faltam ${L.daysLeft} dias para o fechamento do mês.</p></div>`
+    ${awardLines(L.month)}<p class="dim" style="margin-top:8px">Faltam ${L.daysLeft} dias para o fechamento do mês.</p></div>`
     :`<div class="live"><p class="eyebrow">Em disputa agora · ${L.label}</p><p class="dim" style="margin-top:6px">Ainda sem corridas neste mês. Quem sai primeiro?</p></div>`;
   const hall=DATA.champions.length
-    ?`<div class="card" style="margin-top:14px">${DATA.champions.map(c=>{const w=byId(c.athleteId);return w?`<div class="champ" style="border-bottom:1px solid var(--line)">${av(w,'m')}<div style="flex:1;min-width:0"><div class="eyebrow" style="color:var(--muted)">${c.label}</div><b style="font-size:19px">${esc(w.name)}</b></div><div class="big num" style="color:var(--accent)">${fmt(c.km)} km</div></div>`:''}).join('')}</div>`
+    ?`<div class="card" style="margin-top:14px">${DATA.champions.map(c=>{const w=byId(c.athleteId);return w?`<div class="champ" style="border-bottom:1px solid var(--line)">${av(w,'m')}<div style="flex:1;min-width:0"><div class="eyebrow" style="color:var(--muted)">${c.label}</div><b style="font-size:19px">${esc(w.name)}</b>${awardLines(c.month)}</div><div class="big num" style="color:var(--accent)">${fmt(c.km)} km</div></div>`:''}).join('')}</div>`
     :`<div class="empty">Nenhum mês foi fechado ainda.<br>O primeiro campeão será o de ${first.toLowerCase()}.</div>`;
   return head('Histórico','Hall dos campeões','Cada mês fechado coloca o campeão aqui.')+liveBox+hall;
 }
@@ -368,6 +375,10 @@ function closeP(){$('#dlg').hidden=true;document.body.style.overflow=''}
 addEventListener('keydown',e=>{if(e.key==='Escape')closeP()});
 function profile(id){
   const a=byId(id);if(!a)return;
+  state.pid=id;
+  const lastKey=DATA.months[DATA.months.length-1].key;
+  const pm=state.pm&&DATA.months.some(m=>m.key===state.pm)?state.pm:(MONTH.acc?lastKey:(DATA.month.key||lastKey));
+  const pmAch=(a.ach||{})[pm]||{},pmN=Object.keys(pmAch).length,pmLabel=(DATA.months.find(m=>m.key===pm)||{}).label||'';
   const rk=ranked().findIndex(x=>x.id===id)+1;
   const rec=a.recent.map(r=>`<div class="act" style="padding:8px 0"><span class="dim num">${r.date}</span><span>Corrida</span><span class="r num"><b>${fmt(r.d)} km</b> <span class="dim">${r.t} min</span></span></div>`).join('');
   const marks=REC.filter(([k])=>a[k]).map(([k,l])=>`<div><b class="num">${a[k][0]}</b><span>${l}</span></div>`).join('');
@@ -385,7 +396,9 @@ function profile(id){
       <div><b class="num">${a.n?fmt(a.km/a.n):'0,0'}</b><span>km por atividade</span></div>
       <div><b class="num">${a.days}</b><span>dias com corrida</span></div>
     </div>
-    <h3>Conquistas <span class="dim" style="font-size:14px;font-weight:500">${Object.keys(a.ach||{}).length} de ${Object.keys(ACH).length}</span></h3><div class="medals">${Object.entries(ACH).map(([k,[ic,t,h]])=>{const d=(a.ach||{})[k];return `<div class="medal${d?'':' off'}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d?'Em '+ddmm(d):h}</small></span></div>`}).join('')}</div>
+    <h3>Conquistas <span class="dim" style="font-size:14px;font-weight:500">${pmN} de ${Object.keys(ACH).length} em ${esc(pmLabel)}</span></h3>
+    <div class="chips" style="margin:6px 0 2px;flex-wrap:wrap">${DATA.months.map(m=>`<button class="chip" aria-pressed="${m.key===pm}" data-pm="${m.key}">${m.short||m.label} · ${Object.keys((a.ach||{})[m.key]||{}).length}</button>`).join('')}</div>
+    <div class="medals">${Object.entries(ACH).map(([k,[ic,t,h]])=>{const d=pmAch[k];return `<div class="medal${d?'':' off'}"><span class="ic">${ic}</span><span><b>${t}</b><small>${d?'Em '+ddmm(d):h}</small></span></div>`}).join('')}</div>
     <h3>Melhores marcas</h3><div class="kv">${marks||'<span class="dim">Ainda sem marcas.</span>'}</div>
     <h3>Últimas atividades</h3>${rec||'<p class="dim">Sem atividades no período.</p>'}
     <p style="margin-top:16px"><a class="btn strava block" href="${a.url}" target="_blank" rel="noopener">Ver perfil no Strava</a></p>
@@ -668,8 +681,9 @@ function celebrate(){
   }catch(e){}
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-card],[data-act],[data-ath],[data-month],[data-sync]');if(!t)return;
+  const t=e.target.closest('[data-tab],[data-go],[data-rec],[data-fmt],[data-style],[data-card],[data-pm],[data-act],[data-ath],[data-month],[data-sync]');if(!t)return;
   if(t.dataset.sync){syncAth(t);return}
+  if(t.dataset.pm){const sh=$('#dlg .sheet'),sc=sh?sh.scrollTop:0;state.pm=t.dataset.pm;profile(state.pid);const n=$('#dlg .sheet');if(n)n.scrollTop=sc;return}
   if(t.dataset.tab){location.hash='#'+t.dataset.tab;scrollTo(0,0)}
   else if(t.dataset.card){state.card=t.dataset.card;if(t.dataset.go){location.hash='#'+t.dataset.go;scrollTo(0,0)}else route()}
   else if(t.dataset.go){if(t.dataset.go==='compartilhar')state.card='rank';location.hash='#'+t.dataset.go;scrollTo(0,0)}
