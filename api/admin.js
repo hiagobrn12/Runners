@@ -58,6 +58,18 @@ module.exports = async (req, res) => {
         await db().from('settings').upsert({ key: 'meta_km', value: v }, { onConflict: 'key' });
         return res.json({ ok: true });
       }
+      case 'setStart': {
+        const v = String(b.group_start || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < '2025-01-01' || v > new Date().toISOString().slice(0, 10)) return res.status(400).json({ error: 'Data inválida.' });
+        await db().from('settings').upsert({ key: 'group_start', value: v }, { onConflict: 'key' });
+        // Busca o histórico de cada atleta ativo desde a nova data (as melhores marcas completam depois).
+        const { data: act } = await db().from('athletes').select('*').eq('status', 'active');
+        let ok = 0, fail = 0;
+        for (const a of act || []) {
+          try { await syncAthlete(a, { details: 0 }); ok++; } catch (e) { console.error('setStart', a.id, e.message); fail++; }
+        }
+        return res.json({ ok: true, atletas: ok, falhas: fail });
+      }
       case 'subscribe': {
         const body = new URLSearchParams({ client_id: process.env.STRAVA_CLIENT_ID, client_secret: process.env.STRAVA_CLIENT_SECRET,
           callback_url: S.siteUrl() + '/api/webhook', verify_token: process.env.STRAVA_VERIFY_TOKEN });
