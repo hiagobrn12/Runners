@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Runners Filadélfia</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#004D22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Runners">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -693,6 +700,7 @@ const blobOf=()=>new Promise(r=>lastCanvas.toBlob(r,'image/png'));
 async function act(name){
   try{
     if(name==='connect'){location.href='/api/auth/strava';return}
+    if(name==='install'){if(installEv){installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;route()}return}
     if(name==='copytext'){const t=$('#cap');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}toast('Mensagem copiada.');return}
     if(!lastCanvas){toast('Aguarde a imagem carregar.');return}
     const blob=await blobOf(),file=new File([blob],(state.card==='hall'?'hall-campeoes':state.card==='proj'?'projecao-meta':'ranking')+'-runners-filadelfia.png',{type:'image/png'});
@@ -706,10 +714,22 @@ async function act(name){
 
 /* ---------- roteamento ---------- */
 const VIEWS={ranking:viewRanking,recordes:viewRecordes,participantes:viewPart,campeoes:viewChamp,compartilhar:viewShare};
+let installEv=null;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;if(location.hash!=='#compartilhar'&&$('#app'))route()});
+addEventListener('appinstalled',()=>{installEv=null;route()});
+function installBox(){
+  if(isStandalone())return '';
+  if(installEv)return `<div class="note" style="margin-top:10px"><b>Instale o app.</b> Fica com ícone na tela do celular.<br><button class="btn" data-act="install" style="margin-top:8px">Instalar app</button></div>`;
+  if(isIOS())return `<p class="note" style="margin-top:10px"><b>Instale o app:</b> toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>`;
+  return '';
+}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 function route(){
   const h=(location.hash||'#ranking').slice(1);const cur=VIEWS[h]?h:'ranking';const nav=cur==='compartilhar'?'ranking':cur;
   $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" ${k===nav?'aria-current="page"':''}>${l}</button>`).join('');
-  $('#app').innerHTML=VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida.</p>`;
+  $('#app').innerHTML=VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida.</p>`+installBox();
   if(cur==='compartilhar')paintShare();
 }
 async function reload(month){
