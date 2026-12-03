@@ -59,16 +59,27 @@ async function acts(){
   const j=await api({action:'activities',athleteId:$('#who').value||undefined});
   $('#acts').innerHTML=j.activities.map(a=>`<div class="act ${a.valid?'':'off'}"><div>${a.start_local.slice(0,10).split('-').reverse().join('/')} · ${(a.distance_m/1000).toFixed(1).replace('.',',')} km · ${Math.round(a.moving_s/60)} min<div class="muted">${a.name||''}</div></div><button class="${a.valid?'ghost':''}" data-v="${a.id}" data-ok="${a.valid?0:1}">${a.valid?'Invalidar':'Restaurar'}</button></div>`).join('')||'<p class="muted">Sem atividades.</p>';
 }
+let FILLING=false;
 async function fillAll(){
-  let total=0,rem=null;
-  for(let i=0;i<40;i++){
-    say('Buscando melhores marcas… '+total+' feitas'+(rem!=null?', faltam '+rem:''),120000);
-    const j=await api({action:'fillDetails'});
-    total+=j.filled;rem=j.remaining;
-    if(!rem)return say('Pronto! '+total+' atividades completadas. Recordes e conquistas atualizados.',60000);
-    if(!j.filled)return say('O Strava pediu uma pausa (limite de requisições). Faltam '+rem+'. Tente de novo em ~15 minutos.',60000);
-  }
-  say('Ainda faltam '+rem+'. Clique de novo para continuar.',60000);
+  if(FILLING){say('Já está buscando. Aguarde.',3000);return}
+  FILLING=true;let lock=null;
+  try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+  let total=0,rem=null,dry=0;
+  try{
+    for(;;){
+      say('Buscando melhores marcas… '+total+' feitas'+(rem!=null?', faltam '+rem:''),120000);
+      const j=await api({action:'fillDetails'});
+      total+=j.filled;rem=j.remaining;
+      if(!rem){say('Pronto! '+total+' atividades completadas. Recordes e conquistas atualizados.',60000);return}
+      if(j.filled){dry=0;continue}
+      // Strava pediu pausa: espera 15 min com contagem regressiva e retoma sozinho.
+      if(++dry>=4){say('O limite do Strava continua cheio (pode ser o limite diário). Faltam '+rem+'. Eles continuam sozinhos amanhã, ou clique de novo mais tarde.',120000);return}
+      for(let sec=15*60+20;sec>0;sec--){
+        say('Pausa do Strava. Retomando em '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · '+total+' feitas, faltam '+rem+'. Mantenha esta página aberta.',120000);
+        await new Promise(r=>setTimeout(r,1000));
+      }
+    }
+  }finally{FILLING=false;try{lock&&lock.release()}catch(e){}}
 }
 document.addEventListener('click',async e=>{const t=e.target;
   try{
