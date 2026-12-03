@@ -30,7 +30,7 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}butto
   <div class="card" id="login"><p><b>Senha de administrador</b></p><div class="row"><input id="pw" type="password" autocomplete="current-password" placeholder="Senha"><button id="go">Entrar</button></div></div>
   <div id="panel" hidden>
     <h2>Atletas</h2><div class="card" id="aths"></div>
-    <h2>Início do ranking</h2><div class="card"><p class="muted">Data a partir da qual as corridas contam (meses anteriores entram no ranking e nos campeões). Ao salvar, o histórico dos atletas é buscado no Strava; depois clique em "Completar melhores marcas" mais de uma vez.</p><div class="row"><input id="gstart" type="date" style="width:170px"><button id="saveStart">Salvar e buscar histórico</button></div></div>
+    <h2>Início do ranking</h2><div class="card"><p class="muted">Data a partir da qual as corridas contam (meses anteriores entram no ranking e nos campeões). Ao salvar, o histórico de todos os atletas desde essa data é buscado no Strava, junto com as melhores marcas. Pode levar alguns minutos; mantenha esta página aberta.</p><div class="row"><input id="gstart" type="date" style="width:170px"><button id="saveStart">Salvar e buscar histórico</button></div></div>
     <h2>Meta mensal do grupo</h2><div class="card row"><input id="meta" type="number" min="1" step="10" style="width:120px"> <span class="muted">km por mês</span><button id="saveMeta">Salvar meta</button></div>
     <h2>Webhook do Strava</h2><div class="card"><p id="hook" class="muted"></p><div class="row"><button id="sub">Ativar webhook</button><button class="ghost" id="fill">Completar melhores marcas pendentes</button></div></div>
     <h2>Atividades</h2><div class="card"><div class="row" style="margin-bottom:8px"><select id="who"><option value="">Todos os atletas</option></select><button class="ghost" id="loadActs">Ver últimas 60</button></div><div id="acts"></div></div>
@@ -59,15 +59,26 @@ async function acts(){
   const j=await api({action:'activities',athleteId:$('#who').value||undefined});
   $('#acts').innerHTML=j.activities.map(a=>`<div class="act ${a.valid?'':'off'}"><div>${a.start_local.slice(0,10).split('-').reverse().join('/')} · ${(a.distance_m/1000).toFixed(1).replace('.',',')} km · ${Math.round(a.moving_s/60)} min<div class="muted">${a.name||''}</div></div><button class="${a.valid?'ghost':''}" data-v="${a.id}" data-ok="${a.valid?0:1}">${a.valid?'Invalidar':'Restaurar'}</button></div>`).join('')||'<p class="muted">Sem atividades.</p>';
 }
+async function fillAll(){
+  let total=0,rem=null;
+  for(let i=0;i<40;i++){
+    say('Buscando melhores marcas… '+total+' feitas'+(rem!=null?', faltam '+rem:''),120000);
+    const j=await api({action:'fillDetails'});
+    total+=j.filled;rem=j.remaining;
+    if(!rem)return say('Pronto! '+total+' atividades completadas. Recordes e conquistas atualizados.',60000);
+    if(!j.filled)return say('O Strava pediu uma pausa (limite de requisições). Faltam '+rem+'. Tente de novo em ~15 minutos.',60000);
+  }
+  say('Ainda faltam '+rem+'. Clique de novo para continuar.',60000);
+}
 document.addEventListener('click',async e=>{const t=e.target;
   try{
     if(t.id==='go'){KEY=$('#pw').value;await overview();try{sessionStorage.setItem('rf-admin',KEY)}catch(e){}}
     else if(t.dataset.s){await api({action:'setStatus',id:+t.dataset.id,status:t.dataset.s});await overview();say('Atualizado.')}
     else if(t.dataset.sync){say('Sincronizando…');const j=await api({action:'resync',id:+t.dataset.sync});await overview();say(`Pronto: ${j.inGroup} corridas do grupo.`)}
-    else if(t.id==='saveStart'){const v=$('#gstart').value;if(!v){say('Escolha a data.');return}if(!confirm('Buscar o histórico desde '+v+'? Isso usa requisições do Strava.'))return;say('Buscando histórico…');const r=await api({action:'setStart',group_start:v});say(r&&r.error?r.error:r&&r.ok?'Histórico buscado de '+r.atletas+' atleta(s)'+(r.falhas?' ('+r.falhas+' falha(s))':'')+'. Agora complete as melhores marcas.':'Não foi possível.')}
+    else if(t.id==='saveStart'){const v=$('#gstart').value;if(!v){say('Escolha a data.');return}if(!confirm('Buscar o histórico desde '+v+'? Isso usa requisições do Strava.'))return;say('Buscando histórico…');const r=await api({action:'setStart',group_start:v});if(!(r&&r.ok)){say('Não foi possível.');return}say('Histórico de '+r.atletas+' atleta(s) buscado'+(r.falhas?' ('+r.falhas+' falha(s))':'')+'. Buscando as melhores marcas…',8000);await fillAll()}
     else if(t.id==='saveMeta'){await api({action:'setMeta',meta_km:$('#meta').value});say('Meta salva.')}
     else if(t.id==='sub'){const j=await api({action:'subscribe'});await overview();say(j.id?'Webhook ativado.':'Strava respondeu: '+JSON.stringify(j).slice(0,120))}
-    else if(t.id==='fill'){say('Buscando melhores marcas…',60000);const j=await api({action:'fillDetails'});say(j.filled+' atividades completadas. '+(j.remaining?'Ainda faltam '+j.remaining+' — clique de novo.':'Tudo completo!'),60000)}
+    else if(t.id==='fill'){await fillAll()}
     else if(t.id==='loadActs'){await acts()}
     else if(t.dataset.v){await api({action:'setValid',id:+t.dataset.v,valid:t.dataset.ok==='1'});await acts();say('Atualizado.')}
   }catch(err){say(err.message);if(t.id==='go'){KEY=''}}
