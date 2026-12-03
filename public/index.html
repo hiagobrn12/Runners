@@ -72,7 +72,7 @@ main{max-width:980px;margin:0 auto;padding:22px 16px 56px}
 .bar{height:12px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
 
-.celeb{position:fixed;inset:0;z-index:200;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#0b7a39,#00331A);color:#fff;animation:celebio 3.2s ease forwards;cursor:pointer;overflow:hidden}
+.celeb{position:fixed;inset:0;z-index:200;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#0b7a39,#00331A);color:#fff;animation:celebio 5.2s ease forwards;cursor:pointer;overflow:hidden}
 .celeb>div{position:relative;z-index:1}
 .celeb h2{font-family:var(--display);font-weight:800;font-size:clamp(54px,16vw,150px);line-height:.95;margin:0;text-transform:uppercase;animation:celebpop .7s cubic-bezier(.2,1.4,.4,1) both}
 .celeb p{font-size:clamp(18px,4.6vw,30px);margin:14px 0 0;opacity:.92}
@@ -559,7 +559,7 @@ function celebrate(){
     const em=['🎉','🏃','✨','🥇','🎊'];let conf='';
     for(let i=0;i<26;i++)conf+=`<i style="left:${Math.round(Math.random()*96)}%;animation-delay:${(Math.random()*2.2).toFixed(2)}s;font-size:${20+Math.round(Math.random()*22)}px">${em[i%em.length]}</i>`;
     el.innerHTML=conf+`<div><h2>Meta batida!</h2><div class="big">${fmt(T.km)} km</div><p>O grupo passou de ${Math.round(MONTH.meta)} km em ${esc(MONTH.name||'este mês')}. Parabéns, Runners!</p></div>`;
-    el.addEventListener('click',()=>el.remove());document.body.appendChild(el);setTimeout(()=>el.remove(),3300);
+    el.addEventListener('click',()=>el.remove());document.body.appendChild(el);setTimeout(()=>el.remove(),5300);
   }catch(e){}
 }
 document.addEventListener('click',e=>{
