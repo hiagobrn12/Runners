@@ -361,8 +361,10 @@ function viewPart(){
 const HCAT=[
   ['km','🏃','Km','km',w=>[fmt(w.km)+' km',w.n+(w.n===1?' corrida':' corridas')]],
   ['medals','🏅','Medalhas','medals',w=>[w.n+(w.n===1?' medalha':' medalhas'),w.days+' dias com corrida']],
-  ['constant','⚡','Constância','constant',w=>[w.days+(w.days===1?' dia':' dias'),'com corrida · sequência de '+w.streak+(w.streak===1?' dia':' dias')]],
-  ['evolve','📈','Mais evoluiu','evolve',w=>['+'+fmt(w.delta)+' km','de '+fmt(w.prev)+' para '+fmt(w.km)+' km']]
+  ['constant','⚡','Constância','constant',w=>[w.days+(w.days===1?' dia':' dias'),'sequência de '+w.streak+(w.streak===1?' dia':' dias')]],
+  ['evolve','📈','Mais evoluiu','evolve',w=>['+'+fmt(w.delta)+' km','de '+fmt(w.prev)+' para '+fmt(w.km)+' km']],
+  ['speed','💨','Velocista','speed',w=>[mmss(w.sec)+' /km','melhor km do mês']],
+  ['longest','🦒','Queniano','longest',w=>[fmt(w.km)+' km','corrida mais longa']]
 ];
 function hallMonth(){
   const ms=DATA.months,live=DATA.live.month;
@@ -378,7 +380,7 @@ function hallData(m){
 function viewChamp(){
   const m=hallMonth(),H=hallData(m);
   const chips=`<div class="chips" role="group" aria-label="Mês" style="margin:14px 0">${DATA.months.map(x=>`<button class="chip" aria-pressed="${x.key===m}" data-hm="${x.key}">${x.short||x.label}${x.key===DATA.live.month?' · em disputa':''}</button>`).join('')}</div>`;
-  const card=c=>`<div class="card hcat"><div class="eyebrow" style="color:var(--muted)">${c.ic} ${c.t} · ${H.isLive?'líder agora':'campeão'}</div>${c.w.length?c.w.map(w=>`<div class="champ" style="padding:10px 0 0">${av(w.a,'l')}<div style="flex:1;min-width:0"><b style="font-size:20px">${esc(w.a.name)}</b><div class="big num" style="color:var(--accent);font-size:28px">${w.big}</div><div class="dim" style="font-size:13.5px">${w.sub}</div></div></div>`).join(''):`<p class="dim" style="margin:8px 0 0">${c.k==='evolve'&&m===DATA.months[0].key?'Disponível a partir do segundo mês.':'Sem dados neste mês.'}</p>`}</div>`;
+  const card=c=>`<div class="card hcat"><div class="eyebrow" style="color:var(--muted)">${c.ic} ${c.t} · ${H.isLive?'líder agora':'campeão'}</div>${c.w.length?c.w.map(w=>`<div class="champ" style="padding:10px 0 0">${av(w.a,'l')}<div style="flex:1;min-width:0"><b style="font-size:20px">${esc(w.a.name)}</b><div class="big num" style="color:var(--accent);font-size:28px">${w.big}</div><div class="dim" style="font-size:13.5px">${w.sub}</div></div></div>`).join(''):`<p class="dim" style="margin:8px 0 0">${c.k==='evolve'&&m===DATA.months[0].key?'Disponível a partir do segundo mês.':c.k==='speed'?'Sem km registrado neste mês. Complete as melhores marcas no Adm.':'Sem dados neste mês.'}</p>`}</div>`;
   const body=H.any?`<div class="hgrid">${H.cats.map(card).join('')}</div>${H.isLive?`<p class="dim" style="margin-top:8px">Faltam ${DATA.live.daysLeft} dias para o fechamento do mês.</p>`:''}<button class="btn block" data-go="compartilhar" data-card="hall" style="margin-top:16px">Compartilhar Hall dos campeões</button>`
     :`<div class="empty">Ainda sem corridas em ${H.lab.toLowerCase()}.</div>`;
   return head('Histórico','Hall dos campeões','Escolha o mês para ver o campeão de cada categoria.')+chips+body;
@@ -466,21 +468,30 @@ async function renderCard(fk,sk){
     const tb2=F.tY+Math.round(F.ts*.9);
     T(Hd.isLive?'HALL DOS CAMPEÕES · EM DISPUTA':'HALL DOS CAMPEÕES',pad,F.tY,{d:1,w:700,s:30,c:P.accent,fit:1,max:W-2*pad});
     T(Hd.lab.toUpperCase(),pad,tb2,{d:1,w:800,s:F.ts,fit:1,max:W-2*pad});
-    const top2=tb2+(fk==='story'?70:44),avail=H-84-top2,gap=20,ph=Math.min(fk==='story'?300:260,Math.floor((avail-3*gap)/4));
-    const used=4*ph+3*gap,y0=top2+Math.max(0,Math.floor((avail-used)/2));
+    const top2=tb2+(fk==='story'?70:44),avail=H-84-top2,grid=fk==='square',n=Hd.cats.length,gap=grid?20:(fk==='story'?20:14),rowsN=grid?Math.ceil(n/2):n;
+    const ph=Math.min(fk==='story'?300:grid?230:260,Math.floor((avail-(rowsN-1)*gap)/rowsN));
+    const used=rowsN*ph+(rowsN-1)*gap,y0=top2+Math.max(0,Math.floor((avail-used)/2));
+    const pw=grid?Math.floor((W-2*pad-gap)/2):W-2*pad;
     const names=w=>joinN(w.map(x=>first(x.a.name)));
     Hd.cats.forEach((c,i)=>{
-      const py=y0+i*(ph+gap),r=Math.round(ph*.36),cx=pad+28+r,cy=py+ph/2,w0=c.w[0];
-      g.fillStyle=P.panel;rr(g,pad,py,W-2*pad,ph,26);g.fill();
-      const lx=cx+r+28,rx=W-pad-30;
-      T(c.t.toUpperCase(),lx,py+Math.round(ph*.27),{d:1,w:700,s:Math.max(24,Math.round(ph*.15)),c:P.accent});
+      const col=grid?i%2:0,row=grid?Math.floor(i/2):i,px=pad+col*(pw+gap),py=y0+row*(ph+gap),r=Math.round(ph*(grid?.27:.36)),cx=px+24+r,cy=py+ph/2,w0=c.w[0];
+      g.fillStyle=P.panel;rr(g,px,py,pw,ph,26);g.fill();
+      const lx=cx+r+(grid?22:28),rx=px+pw-(grid?24:30);
+      T(c.t.toUpperCase(),lx,py+Math.round(ph*(grid?.24:.27)),{d:1,w:700,s:Math.max(24,Math.round(ph*.15)),c:P.accent});
       if(w0){
         circle(cx,cy,r,w0.a,P.gold);
-        const bigS=Math.max(34,Math.min(72,Math.round(ph*.30)));
-        T(w0.big,rx,cy+Math.round(bigS*.34),{d:1,w:800,s:bigS,a:'right',c:P.text});
-        g.font=`800 ${bigS}px ${FD}`;const bw=g.measureText(w0.big).width;
-        T(names(c.w),lx,py+Math.round(ph*.58),{d:1,w:800,s:Math.max(32,Math.round(ph*.25)),fit:1,max:rx-bw-lx-24});
-        T(w0.sub,lx,py+Math.round(ph*.82),{s:Math.max(24,Math.round(ph*.13)),c:P.sub,max:rx-lx});
+        const bigS=grid?Math.max(36,Math.round(ph*.21)):Math.max(34,Math.min(72,Math.round(ph*.30)));
+        let bw=0;
+        if(grid){
+          T(names(c.w),lx,py+Math.round(ph*.5),{d:1,w:800,s:Math.max(34,Math.round(ph*.19)),fit:1,max:rx-lx});
+          T(w0.big,lx,py+Math.round(ph*.75),{d:1,w:800,s:bigS,fit:1,max:rx-lx});
+          T(w0.sub,lx,py+Math.round(ph*.92),{s:22,c:P.sub,max:rx-lx});
+        }else{
+          T(w0.big,rx,cy+Math.round(bigS*.34),{d:1,w:800,s:bigS,a:'right',c:P.text});
+          g.font=`800 ${bigS}px ${FD}`;bw=g.measureText(w0.big).width;
+          T(names(c.w),lx,py+Math.round(ph*.58),{d:1,w:800,s:Math.max(32,Math.round(ph*.25)),fit:1,max:rx-bw-lx-24});
+          T(w0.sub,lx,py+Math.round(ph*.82),{s:Math.max(24,Math.round(ph*.13)),c:P.sub,max:rx-lx});
+        }
       }else{
         g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle=P.barBg;g.fill();
         T('Sem dados',lx,py+Math.round(ph*.62),{d:1,w:700,s:Math.max(30,Math.round(ph*.2)),c:P.sub});
