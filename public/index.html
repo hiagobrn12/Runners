@@ -729,7 +729,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 function route(){
   const h=(location.hash||'#ranking').slice(1);const cur=VIEWS[h]?h:'ranking';const nav=cur==='compartilhar'?'ranking':cur;
   $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" ${k===nav?'aria-current="page"':''}>${l}</button>`).join('');
-  $('#app').innerHTML=VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida.</p>`+installBox();
+  $('#app').innerHTML=VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida. Só contam corridas de 3 km ou mais.</p>`+installBox();
   if(cur==='compartilhar')paintShare();
 }
 async function reload(month){

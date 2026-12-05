@@ -57,7 +57,7 @@ async function overview(){
 }
 async function acts(){
   const j=await api({action:'activities',athleteId:$('#who').value||undefined});
-  $('#acts').innerHTML=j.activities.map(a=>`<div class="act ${a.valid?'':'off'}"><div>${a.start_local.slice(0,10).split('-').reverse().join('/')} · ${(a.distance_m/1000).toFixed(1).replace('.',',')} km · ${Math.round(a.moving_s/60)} min<div class="muted">${a.name||''}</div></div><button class="${a.valid?'ghost':''}" data-v="${a.id}" data-ok="${a.valid?0:1}">${a.valid?'Invalidar':'Restaurar'}</button></div>`).join('')||'<p class="muted">Sem atividades.</p>';
+  $('#acts').innerHTML=j.activities.map(a=>`<div class="act ${a.valid?'':'off'}"><div>${a.start_local.slice(0,10).split('-').reverse().join('/')} · ${(a.distance_m/1000).toFixed(1).replace('.',',')} km · ${Math.round(a.moving_s/60)} min<div class="muted">${a.name||''}${a.distance_m<3000?' · não conta (menos de 3 km)':''}</div></div><button class="${a.valid?'ghost':''}" data-v="${a.id}" data-ok="${a.valid?0:1}">${a.valid?'Invalidar':'Restaurar'}</button></div>`).join('')||'<p class="muted">Sem atividades.</p>';
 }
 let FILLING=false;
 async function fillAll(){
