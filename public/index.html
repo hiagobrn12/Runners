@@ -160,6 +160,7 @@ tr.t1 .pos{color:var(--gold)} tr.t2 .pos{color:var(--silver)} tr.t3 .pos{color:v
 .join p{max-width:46ch}
 
 .champ{display:flex;align-items:center;gap:14px;padding:16px}
+.rule{padding:0;margin-bottom:10px}.rule summary{cursor:pointer;padding:14px 16px;font-weight:600;font-size:17px}.rbody{padding:0 16px 14px}.rlist{margin:0;padding-left:20px}.rlist li{margin:8px 0;line-height:1.45}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}.hcat{padding:16px}
 .live{border:2px solid var(--accent);background:linear-gradient(180deg,var(--soft),var(--surface));border-radius:20px;padding:16px;margin:18px 0}
 .empty{border:1px dashed var(--line);border-radius:16px;padding:22px 16px;text-align:center;color:var(--muted);background:var(--surface)}
@@ -225,7 +226,7 @@ document.getElementById('logo').src=LOGO;
 
 const TAGS={comecou:'Começou agora',voltou:'Voltou a correr',const:'Mais constante'};
 const REC=[['r1','1 km'],['r5','5 km'],['r10','10 km'],['r15','15 km'],['r21','Meia (21 km)'],['r42','Maratona']];
-const TABS=[['ranking','Ranking'],['recordes','Recordes'],['participantes','Participantes'],['campeoes','Campeões']];
+const TABS=[['ranking','Ranking'],['recordes','Recordes'],['participantes','Participantes'],['campeoes','Campeões'],['regras','Regras']];
 let state={rec:'r1',fmt:'portrait',style:'green',card:'rank'};
 let DATA=null,A=[],MONTH={},TODAY=new Date();
 
@@ -365,11 +366,50 @@ function viewPart(){
   (A.length?`<div class="grid">${A.map(a=>`<div class="person"><button class="pbtn" data-ath="${a.id}">${av(a,'m','span')}<span><b>${esc(a.name)}</b>${a.flag?`<span class="tag">${TAGS[a.flag.t]}</span> `:''}<span class="sub num">${fmt(a.km)} km · ${a.n} atividades</span></span></button><button class="sync" data-sync="${a.id}" aria-label="Atualizar atividades de ${esc(a.name)}">Atualizar</button></div>`).join('')}</div>`:'<div class="empty">Nenhum atleta liberado ainda.</div>');
 }
 
+function viewRegras(){
+  const meta=Math.round(DATA.meta_km/(typeof MONTH!=='undefined'&&MONTH.acc?DATA.months.length:1));
+  const sec=(t,body,open)=>`<details class="card rule" ${open?'open':''}><summary>${t}</summary><div class="rbody">${body}</div></details>`;
+  const li=a=>`<ul class="rlist">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  const medals=Object.values(ACH).map(([ic,t,d])=>`<li><b>${ic} ${t}</b><br><span class="dim">${d}</span></li>`).join('');
+  return head('Como funciona','Regras do grupo','Tudo o que conta no ranking, nas medalhas e no Hall dos campeões.')
+  +sec('Regras gerais',li([
+    '<b>Só contam corridas de 3 km ou mais.</b> Atividades menores aparecem no Strava, mas ficam fora de todas as contas.',
+    'Só entram atividades do tipo corrida, registradas no Strava por quem conectou a conta ao grupo.',
+    'O ranking é contínuo e organizado por <b>mês</b>. Cada mês começa do zero, e o histórico dos meses fica guardado.',
+    'As corridas chegam sozinhas depois de cada atividade. Se você editar uma corrida no Strava (cortar ou corrigir a distância), toque em <b>Atualizar</b> no seu card em Participantes. Sem isso, o ajuste entra na sincronização diária das 8h.'
+  ]),true)
+  +sec('Ranking e meta do grupo',li([
+    'O ranking ordena por <b>quilômetros</b> somados no mês.',
+    `A meta do grupo é de <b>${meta} km</b> por mês, somando todos os atletas. A barra mostra quanto já foi feito.`,
+    'A <b>projeção</b> estima onde o grupo termina o mês se mantiver o ritmo atual, e dá para compartilhar essa imagem.',
+    'Quando o grupo bate a meta, aparece uma tela de comemoração.'
+  ]))
+  +sec('Medalhas',`<p class="dim" style="margin:0 0 6px">Medalhas são mensais: todo mês recomeçam do zero. No perfil de cada atleta dá para ver as do mês e as dos meses anteriores.</p><ul class="rlist">${medals}</ul>`)
+  +sec('Selos do ranking',li([
+    '<b>Começou agora:</b> a primeira corrida de quem não tinha corridas antes de entrar no grupo.',
+    '<b>Voltou a correr:</b> a corrida de quem estava há 20 dias ou mais sem correr.',
+    '<b>Mais constante:</b> quem tem mais dias com corrida no período, com pelo menos 5 dias.',
+    'Os selos de início e de volta ficam visíveis por 2 dias.'
+  ]))
+  +sec('Hall dos campeões',`<p class="dim" style="margin:0 0 6px">Cada mês fechado tem um campeão por categoria. No mês em andamento aparece o líder do momento. Em caso de empate total, todos os empatados aparecem.</p>`+li([
+    '<b>🏃 Km:</b> quem somou mais quilômetros no mês.',
+    '<b>🏅 Medalhas:</b> quem ganhou mais medalhas no mês. Desempate: mais dias com corrida.',
+    '<b>⚡ Constância:</b> quem correu em mais dias diferentes. Desempate: maior sequência de dias seguidos.',
+    '<b>📈 Mais evoluiu:</b> maior crescimento, em porcentagem, da média de km por dia sobre o mês anterior. No mês em andamento, a conta usa só os dias já passados. O primeiro mês do grupo não tem esta categoria.',
+    '<b>💨 Velocista:</b> o km mais rápido do mês, em qualquer corrida. Depende das melhores marcas do Strava.',
+    '<b>🦒 Queniano:</b> a corrida mais longa do mês.'
+  ]))
+  +sec('Recordes',li([
+    'As melhores marcas vêm do Strava: 1 km, 5 km, 10 km, 15 km, meia maratona e maratona.',
+    'Vale o melhor tempo em qualquer corrida desde o início do ranking.',
+    'Uma marca só aparece quando o Strava detalha a atividade. Isso leva um tempo depois da corrida.'
+  ]));
+}
 const HCAT=[
   ['km','🏃','Km','km',w=>[fmt(w.km)+' km',w.n+(w.n===1?' corrida':' corridas')]],
   ['medals','🏅','Medalhas','medals',w=>[w.n+(w.n===1?' medalha':' medalhas'),w.days+' dias com corrida']],
   ['constant','⚡','Constância','constant',w=>[w.days+(w.days===1?' dia':' dias'),'sequência de '+w.streak+(w.streak===1?' dia':' dias')]],
-  ['evolve','📈','Mais evoluiu','evolve',w=>['+'+fmt(w.delta)+' km','de '+fmt(w.prev)+' para '+fmt(w.km)+' km']],
+  ['evolve','📈','Mais evoluiu','evolve',w=>['+'+Math.round(w.pct)+'%',fmt(w.rate)+' km/dia contra '+fmt(w.prevRate)+' no mês anterior']],
   ['speed','💨','Velocista','speed',w=>[mmss(w.sec)+' /km','melhor km do mês']],
   ['longest','🦒','Queniano','longest',w=>[fmt(w.km)+' km','corrida mais longa']]
 ];
@@ -713,7 +753,7 @@ async function act(name){
 }
 
 /* ---------- roteamento ---------- */
-const VIEWS={ranking:viewRanking,recordes:viewRecordes,participantes:viewPart,campeoes:viewChamp,compartilhar:viewShare};
+const VIEWS={ranking:viewRanking,recordes:viewRecordes,participantes:viewPart,campeoes:viewChamp,regras:viewRegras,compartilhar:viewShare};
 let installEv=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
