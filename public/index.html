@@ -49,6 +49,9 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 var(--line)}
 .brand h1{font-family:var(--display);font-size:27px;font-weight:800;letter-spacing:.2px;line-height:1}
 .brand p{opacity:.8;font-size:14px}
 .adm{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
+.card.msgbox{padding:18px 16px;background:#FFF1C2;border:2px solid #E0A100;color:#4A3500}
+.card.msgbox .dim{color:#6B4F00}.card.msgbox .btn:not(.ghost){background:#8A5A00;color:#fff}.card.msgbox .btn.ghost{background:transparent;color:#4A3500;border-color:#B88700}.card.msgbox .chip{background:#fff;color:#4A3500;border-color:#E0C260}.card.msgbox .chip[aria-pressed="true"]{background:#8A5A00;color:#fff;border-color:#8A5A00}
+.night .card.msgbox{background:#3B2D00;border-color:#E0A100;color:#FFE9A8}.night .card.msgbox .dim{color:#F3D577}.night .card.msgbox .btn:not(.ghost){background:#E0A100;color:#2A1F00}.night .card.msgbox .btn.ghost{color:#FFE9A8;border-color:#B88700}.night .card.msgbox .chip{background:transparent;color:#FFE9A8;border-color:#7A5F10}.night .card.msgbox .chip[aria-pressed="true"]{background:#E0A100;color:#2A1F00;border-color:#E0A100}
 .card.newrules{display:flex;gap:12px;align-items:flex-start;background:#FFF1C2;border:2px solid #E0A100;color:#4A3500;margin-bottom:16px}
 .newrules .dim{color:#6B4F00}.newrules .btn:not(.ghost){background:#8A5A00;color:#fff}.newrules .btn.ghost{background:transparent;color:#4A3500;border-color:#B88700}
 .night .card.newrules{background:#3B2D00;border-color:#E0A100;color:#FFE9A8}.night .newrules .dim{color:#F3D577}.night .newrules .btn:not(.ghost){background:#E0A100;color:#2A1F00}.night .newrules .btn.ghost{color:#FFE9A8;border-color:#B88700}
@@ -419,7 +422,7 @@ function viewRegras(){
 let msgKind='sugestao';
 function msgBox(){
   const K=[['sugestao','Sugestão'],['duvida','Dúvida'],['problema','Problema'],['outro','Outro']];
-  return `<div class="card" id="msgbox" style="margin-top:18px"><h3 style="margin:0 0 4px;font-size:19px">Quer sugerir algo ou enviar uma mensagem ao administrador?</h3><p class="dim" style="margin:0 0 12px">Sua mensagem chega direto ao administrador do grupo.</p>
+  return `<div class="card msgbox" id="msgbox" style="margin-top:18px"><h3 style="margin:0 0 4px;font-size:19px">Quer sugerir algo ou enviar uma mensagem ao administrador?</h3><p class="dim" style="margin:0 0 12px">Sua mensagem chega direto ao administrador do grupo.</p>
   <div class="chips" role="group" aria-label="Tipo de mensagem">${K.map(([k,l])=>`<button class="chip" data-act="msgkind" data-k="${k}" aria-pressed="${k===msgKind}">${l}</button>`).join('')}</div>
   <input id="msgName" type="text" maxlength="60" placeholder="Seu nome (opcional)" autocomplete="name" style="width:100%;box-sizing:border-box;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit">
   <textarea id="msgBody" maxlength="800" rows="5" placeholder="Escreva aqui a sua mensagem" style="width:100%;box-sizing:border-box;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical"></textarea>
