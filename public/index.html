@@ -48,9 +48,10 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 var(--line)}
 .brand{flex:1;min-width:0}
 .brand h1{font-family:var(--display);font-size:27px;font-weight:800;letter-spacing:.2px;line-height:1}
 .brand p{opacity:.8;font-size:14px}
-.adm{height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
-.adm+.icon{margin-left:8px}
-.icon{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--hero-ink);display:grid;place-items:center;flex:none}
+.adm{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
+.icon[aria-current]{background:rgba(255,255,255,.22);border-color:#fff}
+.adm~.icon{margin-left:6px}
+.icon{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--hero-ink);display:grid;place-items:center;flex:none}
 nav{background:var(--surface);border-bottom:1px solid var(--line)}
 nav .in{display:flex;gap:2px;padding:8px 10px;max-width:980px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
 nav .in::-webkit-scrollbar{display:none}
@@ -209,8 +210,11 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
         <p>IPB Filadélfia · ranking contínuo</p>
       </div>
       <a class="adm" href="/admin.html" aria-label="Área do administrador">Adm</a>
+      <button class="icon" id="rules" data-tab="regras" aria-label="Regras do grupo">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 12h6"/></svg>
+      </button>
       <button class="icon" id="theme" aria-label="Alternar tema claro e escuro">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
     </div>
   </div>
@@ -226,7 +230,7 @@ document.getElementById('logo').src=LOGO;
 
 const TAGS={comecou:'Começou agora',voltou:'Voltou a correr',const:'Mais constante'};
 const REC=[['r1','1 km'],['r5','5 km'],['r10','10 km'],['r15','15 km'],['r21','Meia (21 km)'],['r42','Maratona']];
-const TABS=[['ranking','Ranking'],['recordes','Recordes'],['participantes','Participantes'],['campeoes','Campeões'],['regras','Regras']];
+const TABS=[['ranking','Ranking'],['recordes','Recordes'],['participantes','Participantes'],['campeoes','Campeões']];
 let state={rec:'r1',fmt:'portrait',style:'green',card:'rank'};
 let DATA=null,A=[],MONTH={},TODAY=new Date();
 
@@ -768,6 +772,7 @@ function installBox(){
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 function route(){
   const h=(location.hash||'#ranking').slice(1);const cur=VIEWS[h]?h:'ranking';const nav=cur==='compartilhar'?'ranking':cur;
+  $('#rules').toggleAttribute('aria-current',cur==='regras');
   $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" ${k===nav?'aria-current="page"':''}>${l}</button>`).join('');
   $('#app').innerHTML=VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida. Só contam corridas de 3 km ou mais.</p>`+installBox();
   if(cur==='compartilhar')paintShare();
