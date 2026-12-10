@@ -332,12 +332,14 @@ function awardLines(m){
   const c=nm(w.constant),md=nm(w.medals);
   return `${c?`<div class="dim" style="font-size:13.5px;margin-top:4px">⚡ Mais constante: <b>${c}</b> · ${w.constant[0].days} dias${w.constant.length>1?' cada':''}</div>`:''}${md?`<div class="dim" style="font-size:13.5px;margin-top:2px">🏅 Mais medalhas: <b>${md}</b> · ${w.medals[0].n}${w.medals.length>1?' cada':''}</div>`:''}`;
 }
+let wideMode=innerWidth>=700;
+addEventListener('resize',()=>{const w=innerWidth>=700;if(w!==wideMode){wideMode=w;if((location.hash||'#ranking')==='#ranking'&&$('#app'))route()}});
 function projection(){
   const S=DATA.series;if(!S||MONTH.acc)return '';
   const meta=MONTH.meta,dim=S.dim,el=S.elapsed,cum=S.cum,km=cum[el-1]||0;
   const cur=MONTH.isCurrent,showProj=cur&&el>=3&&el<dim;
   const proj=showProj?km/el*dim:null;
-  const W=340,H=190,pl=36,pr=12,pt=14,pb=26,ymax=Math.max(meta,proj||0,km)*1.08;
+  const wide=innerWidth>=700,W=wide?880:340,H=wide?250:190,pl=36,pr=12,pt=14,pb=26,ymax=Math.max(meta,proj||0,km)*1.08;
   const X=d=>pl+(d-1)/Math.max(1,dim-1)*(W-pl-pr),Y=v=>H-pb-v/ymax*(H-pb-pt);
   const pts=cum.map((v,i)=>`${X(i+1).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const ideal=`${X(1)},${Y(0)} ${X(dim)},${Y(meta)}`;
