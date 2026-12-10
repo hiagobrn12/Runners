@@ -793,11 +793,11 @@ async function act(name,t){
 
 /* ---------- roteamento ---------- */
 const VIEWS={ranking:viewRanking,recordes:viewRecordes,participantes:viewPart,campeoes:viewChamp,regras:viewRegras,compartilhar:viewShare};
-let rulesSeen=false;try{rulesSeen=localStorage.getItem('rf-rules-seen')==='1'}catch(e){}
-function markRules(){rulesSeen=true;try{localStorage.setItem('rf-rules-seen','1')}catch(e){}}
+let rulesSeen=false;try{rulesSeen=localStorage.getItem('rf-rules-seen-2')==='1'}catch(e){}
+function markRules(){rulesSeen=true;try{localStorage.setItem('rf-rules-seen-2','1')}catch(e){}}
 function rulesBanner(){
   if(rulesSeen)return '';
-  return `<div class="card newrules" role="note"><div style="font-size:26px" aria-hidden="true">📋</div><div style="flex:1;min-width:0"><b style="font-size:17px">Conheça as regras do grupo</b><div class="dim" style="font-size:14px;margin-top:2px">Veja o que conta no ranking, como ganhar medalhas e como são escolhidos os campeões.</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-tab="regras">Ver regras</button><button class="btn ghost" data-act="dismissrules">Agora não</button></div></div></div>`;
+  return `<div class="card newrules" role="note"><div style="font-size:26px" aria-hidden="true">📋</div><div style="flex:1;min-width:0"><b style="font-size:17px">Conheça as regras do grupo</b><div class="dim" style="font-size:14px;margin-top:2px">Veja o que conta no ranking, como ganhar medalhas e como são escolhidos os campeões. Lá também dá para mandar sugestões ao administrador.</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-tab="regras">Ver regras</button><button class="btn ghost" data-act="dismissrules">Agora não</button></div></div></div>`;
 }
 let installEv=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
