@@ -49,7 +49,9 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 var(--line)}
 .brand h1{font-family:var(--display);font-size:27px;font-weight:800;letter-spacing:.2px;line-height:1}
 .brand p{opacity:.8;font-size:14px}
 .adm{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
-.newrules{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--accent);margin-bottom:16px}
+.card.newrules{display:flex;gap:12px;align-items:flex-start;background:#FFF1C2;border:2px solid #E0A100;color:#4A3500;margin-bottom:16px}
+.newrules .dim{color:#6B4F00}.newrules .btn:not(.ghost){background:#8A5A00;color:#fff}.newrules .btn.ghost{background:transparent;color:#4A3500;border-color:#B88700}
+.night .card.newrules{background:#3B2D00;border-color:#E0A100;color:#FFE9A8}.night .newrules .dim{color:#F3D577}.night .newrules .btn:not(.ghost){background:#E0A100;color:#2A1F00}.night .newrules .btn.ghost{color:#FFE9A8;border-color:#B88700}
 .icon.pulse{animation:rpulse 1.6s ease-out infinite}
 @keyframes rpulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
 @media (prefers-reduced-motion:reduce){.icon.pulse{animation:none;border-color:#fff}}
@@ -379,13 +381,13 @@ function viewRegras(){
   const sec=(t,body,open)=>`<details class="card rule" ${open?'open':''}><summary>${t}</summary><div class="rbody">${body}</div></details>`;
   const li=a=>`<ul class="rlist">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   const medals=Object.values(ACH).map(([ic,t,d])=>`<li><b>${ic} ${t}</b><br><span class="dim">${d}</span></li>`).join('');
-  return head('Como funciona','Regras do grupo','Tudo o que conta no ranking, nas medalhas e no Hall dos campeões.')
+  return head('Como funciona','Regras do grupo','Toque no assunto que você quer ler.')
   +sec('Regras gerais',li([
     '<b>Só contam corridas de 3 km ou mais.</b> Atividades menores aparecem no Strava, mas ficam fora de todas as contas.',
     'Só entram atividades do tipo corrida, registradas no Strava por quem conectou a conta ao grupo.',
     'O ranking é contínuo e organizado por <b>mês</b>. Cada mês começa do zero, e o histórico dos meses fica guardado.',
     'As corridas chegam sozinhas depois de cada atividade. Se você editar uma corrida no Strava (cortar ou corrigir a distância), toque em <b>Atualizar</b> no seu card em Participantes. Sem isso, o ajuste entra na sincronização diária das 8h.'
-  ]),true)
+  ]))
   +sec('Ranking e meta do grupo',li([
     'O ranking ordena por <b>quilômetros</b> somados no mês.',
     `A meta do grupo é de <b>${meta} km</b> por mês, somando todos os atletas. A barra mostra quanto já foi feito.`,
