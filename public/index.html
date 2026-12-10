@@ -42,13 +42,16 @@ a{color:var(--accent)}
 
 header{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 var(--line)}
 .hero{background:var(--hero);color:var(--hero-ink)}
-.top{display:flex;align-items:center;gap:12px;padding:12px 16px;max-width:980px;margin:0 auto}
+.top{display:flex;flex-direction:column;gap:8px;padding:10px 16px 14px;max-width:980px;margin:0 auto}
+.tools{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.id{display:flex;align-items:center;gap:12px}
+@media (min-width:700px){.top{flex-direction:row-reverse;align-items:center;gap:12px;padding:12px 16px}.id{flex:1}}
 .mark{width:48px;height:48px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none;overflow:hidden}
 .mark img{display:block;width:44px;height:44px}
 .brand{flex:1;min-width:0}
-.brand h1{font-family:var(--display);font-size:27px;font-weight:800;letter-spacing:.2px;line-height:1}
-.brand p{opacity:.8;font-size:14px}
-.adm{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
+.brand h1{font-family:var(--display);font-size:30px;font-weight:800;letter-spacing:.2px;line-height:1}
+.brand p{opacity:.85;font-size:15px;margin-top:3px}
+.adm{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none}
 .card.msgbox{padding:18px 16px;background:#FFF1C2;border:2px solid #E0A100;color:#4A3500}
 .card.msgbox .dim{color:#6B4F00}.card.msgbox .btn:not(.ghost){background:#8A5A00;color:#fff}.card.msgbox .btn.ghost{background:transparent;color:#4A3500;border-color:#B88700}.card.msgbox .chip{background:#fff;color:#4A3500;border-color:#E0C260}.card.msgbox .chip[aria-pressed="true"]{background:#8A5A00;color:#fff;border-color:#8A5A00}
 .night .card.msgbox{background:#3B2D00;border-color:#E0A100;color:#FFE9A8}.night .card.msgbox .dim{color:#F3D577}.night .card.msgbox .btn:not(.ghost){background:#E0A100;color:#2A1F00}.night .card.msgbox .btn.ghost{color:#FFE9A8;border-color:#B88700}.night .card.msgbox .chip{background:transparent;color:#FFE9A8;border-color:#7A5F10}.night .card.msgbox .chip[aria-pressed="true"]{background:#E0A100;color:#2A1F00;border-color:#E0A100}
@@ -59,7 +62,6 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 var(--line)}
 @keyframes rpulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
 @media (prefers-reduced-motion:reduce){.icon.pulse{animation:none;border-color:#fff}}
 .icon[aria-current]{background:rgba(255,255,255,.22);border-color:#fff}
-.adm~.icon{margin-left:6px}
 .icon{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--hero-ink);display:grid;place-items:center;flex:none}
 nav{background:var(--surface);border-bottom:1px solid var(--line)}
 nav .in{display:flex;gap:2px;padding:8px 10px;max-width:980px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
@@ -213,11 +215,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 <header>
   <div class="hero">
     <div class="top">
-      <div class="mark"><img id="logo" alt="IPB" width="44" height="44"></div>
-      <div class="brand">
-        <h1>Runners Filadélfia</h1>
-        <p>IPB Filadélfia · ranking contínuo</p>
-      </div>
+      <div class="tools">
       <a class="adm" href="/admin.html" aria-label="Área do administrador">Adm</a>
       <button class="icon" id="rules" data-tab="regras" aria-label="Regras do grupo">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 12h6"/></svg>
@@ -225,6 +223,14 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
       <button class="icon" id="theme" aria-label="Alternar tema claro e escuro">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
+      </div>
+      <div class="id">
+      <div class="mark"><img id="logo" alt="IPB" width="44" height="44"></div>
+      <div class="brand">
+        <h1>Runners Filadélfia</h1>
+        <p>IPB Filadélfia · ranking contínuo</p>
+      </div>
+      </div>
     </div>
   </div>
   <nav aria-label="Seções"><div class="in" id="nav"></div></nav>
