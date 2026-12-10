@@ -379,15 +379,16 @@ function viewPart(){
 function viewRegras(){
   const meta=Math.round(DATA.meta_km/(typeof MONTH!=='undefined'&&MONTH.acc?DATA.months.length:1));
   const sec=(t,body,open)=>`<details class="card rule" ${open?'open':''}><summary>${t}</summary><div class="rbody">${body}</div></details>`;
-  const li=a=>`<ul class="rlist">${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  const li=(a,ol)=>`<${ol?'ol':'ul'} class="rlist">${a.map(x=>`<li>${x}</li>`).join('')}</${ol?'ol':'ul'}>`;
   const medals=Object.values(ACH).map(([ic,t,d])=>`<li><b>${ic} ${t}</b><br><span class="dim">${d}</span></li>`).join('');
   return head('Como funciona','Regras do grupo','Toque no assunto que você quer ler.')
   +sec('Regras gerais',li([
+    '<b>Para participar, é preciso ter visitado ao menos uma vez a Igreja Presbiteriana Filadélfia, em Dourados.</b>',
     '<b>Só contam corridas de 3 km ou mais.</b> Atividades menores aparecem no Strava, mas ficam fora de todas as contas.',
     'Só entram atividades do tipo corrida, registradas no Strava por quem conectou a conta ao grupo.',
     'O ranking é contínuo e organizado por <b>mês</b>. Cada mês começa do zero, e o histórico dos meses fica guardado.',
     'As corridas chegam sozinhas depois de cada atividade. Se você editar uma corrida no Strava (cortar ou corrigir a distância), toque em <b>Atualizar</b> no seu card em Participantes. Sem isso, o ajuste entra na sincronização diária das 8h.'
-  ]))
+  ],true))
   +sec('Ranking e meta do grupo',li([
     'O ranking ordena por <b>quilômetros</b> somados no mês.',
     `A meta do grupo é de <b>${meta} km</b> por mês, somando todos os atletas. A barra mostra quanto já foi feito.`,
