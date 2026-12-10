@@ -33,6 +33,7 @@ button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}butto
     <h2>Início do ranking</h2><div class="card"><p class="muted">Data a partir da qual as corridas contam (meses anteriores entram no ranking e nos campeões). Ao salvar, o histórico de todos os atletas desde essa data é buscado no Strava, junto com as melhores marcas. Pode levar alguns minutos; mantenha esta página aberta.</p><div class="row"><input id="gstart" type="date" style="width:170px"><button id="saveStart">Salvar e buscar histórico</button></div></div>
     <h2>Meta mensal do grupo</h2><div class="card row"><input id="meta" type="number" min="1" step="10" style="width:120px"> <span class="muted">km por mês</span><button id="saveMeta">Salvar meta</button></div>
     <h2>Webhook do Strava</h2><div class="card"><p id="hook" class="muted"></p><div class="row"><button id="sub">Ativar webhook</button><button class="ghost" id="fill">Completar melhores marcas pendentes</button></div></div>
+    <h2>Mensagens do grupo <span id="msgN" class="tag" hidden></span></h2><div class="card"><div id="msgs"><p class="muted">Carregando…</p></div></div>
     <h2>Atividades</h2><div class="card"><div class="row" style="margin-bottom:8px"><select id="who"><option value="">Todos os atletas</option></select><button class="ghost" id="loadActs">Ver últimas 60</button></div><div id="acts"></div></div>
   </div>
 </main>
@@ -52,8 +53,15 @@ async function overview(){
     ${a.status==='active'?`<button class="ghost" data-s="inactive" data-id="${a.id}">Desativar</button>`:''}
     <button class="ghost" data-sync="${a.id}">Ressincronizar</button></div></div>`).join(''):'<p class="muted">Ninguém conectou ainda.</p>';
   $('#who').innerHTML='<option value="">Todos os atletas</option>'+j.athletes.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
-  $('#meta').value=j.settings.meta_km||600;$('#gstart').value=j.settings.group_start||'';
+  $('#meta').value=j.settings.meta_km||600;$('#gstart').value=j.settings.group_start||'';msgs().catch(()=>{});
   const w=j.webhook;$('#hook').textContent=Array.isArray(w)?(w.length?'Webhook ativo (inscrição '+w[0].id+'). As corridas chegam sozinhas.':'Webhook ainda não ativado. Ative para receber as corridas na hora.'):'Não foi possível consultar o Strava agora.';
+}
+const KIND={sugestao:'Sugestão',duvida:'Dúvida',problema:'Problema',outro:'Outro'};
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function msgs(){
+  const j=await api({action:'messages'});const n=j.messages.filter(m=>!m.read).length;
+  const t=$('#msgN');t.textContent=n+' nova'+(n===1?'':'s');t.hidden=!n;
+  $('#msgs').innerHTML=j.messages.map(m=>`<div class="act ${m.read?'off':''}"><div><b>${KIND[m.kind]||'Outro'}</b> · ${esc(m.name)||'Sem nome'} · <span class="muted">${fdate(m.created_at)}</span><div style="margin-top:4px;white-space:pre-wrap">${esc(m.body)}</div></div><div style="display:grid;gap:6px"><button class="ghost" data-mr="${m.id}" data-r="${m.read?0:1}">${m.read?'Não lida':'Lida'}</button><button class="ghost" data-md="${m.id}">Apagar</button></div></div>`).join('')||'<p class="muted">Nenhuma mensagem ainda.</p>';
 }
 async function acts(){
   const j=await api({action:'activities',athleteId:$('#who').value||undefined});
@@ -91,6 +99,8 @@ document.addEventListener('click',async e=>{const t=e.target;
     else if(t.id==='sub'){const j=await api({action:'subscribe'});await overview();say(j.id?'Webhook ativado.':'Strava respondeu: '+JSON.stringify(j).slice(0,120))}
     else if(t.id==='fill'){await fillAll()}
     else if(t.id==='loadActs'){await acts()}
+    else if(t.dataset.mr){await api({action:'msgRead',id:+t.dataset.mr,read:t.dataset.r==='1'});await msgs()}
+    else if(t.dataset.md){if(!confirm('Apagar esta mensagem? Não dá para desfazer.'))return;await api({action:'msgDelete',id:+t.dataset.md});await msgs()}
     else if(t.dataset.v){await api({action:'setValid',id:+t.dataset.v,valid:t.dataset.ok==='1'});await acts();say('Atualizado.')}
   }catch(err){say(err.message);if(t.id==='go'){KEY=''}}
 });

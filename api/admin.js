@@ -43,6 +43,18 @@ module.exports = async (req, res) => {
         const { data: pend } = await db().from('activities').select('id').eq('details_fetched', false).eq('valid', true).gte('distance_m', 3000);
         return res.json({ ok: true, filled, remaining: (pend || []).length, diag: dg });
       }
+      case 'messages': {
+        const { data } = await db().from('messages').select('id,name,kind,body,read,created_at').order('created_at', { ascending: false }).limit(100);
+        return res.json({ messages: data || [] });
+      }
+      case 'msgRead': {
+        await db().from('messages').update({ read: !!b.read }).eq('id', b.id);
+        return res.json({ ok: true });
+      }
+      case 'msgDelete': {
+        await db().from('messages').delete().eq('id', b.id);
+        return res.json({ ok: true });
+      }
       case 'activities': {
         let q = db().from('activities').select('id,athlete_id,name,start_local,distance_m,moving_s,valid,invalid_reason').order('start_local', { ascending: false }).limit(60);
         if (b.athleteId) q = q.eq('athlete_id', b.athleteId);

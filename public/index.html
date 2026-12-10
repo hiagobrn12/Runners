@@ -413,7 +413,29 @@ function viewRegras(){
     'As melhores marcas vêm do Strava: 1 km, 5 km, 10 km, 15 km, meia maratona e maratona.',
     'Vale o melhor tempo em qualquer corrida desde o início do ranking.',
     'Uma marca só aparece quando o Strava detalha a atividade. Isso leva um tempo depois da corrida.'
-  ]));
+  ]))
+  +msgBox();
+}
+let msgKind='sugestao';
+function msgBox(){
+  const K=[['sugestao','Sugestão'],['duvida','Dúvida'],['problema','Problema'],['outro','Outro']];
+  return `<div class="card" id="msgbox" style="margin-top:18px"><h3 style="margin:0 0 4px;font-size:19px">Quer sugerir algo ou enviar uma mensagem ao administrador?</h3><p class="dim" style="margin:0 0 12px">Sua mensagem chega direto ao administrador do grupo.</p>
+  <div class="chips" role="group" aria-label="Tipo de mensagem">${K.map(([k,l])=>`<button class="chip" data-act="msgkind" data-k="${k}" aria-pressed="${k===msgKind}">${l}</button>`).join('')}</div>
+  <input id="msgName" type="text" maxlength="60" placeholder="Seu nome (opcional)" autocomplete="name" style="width:100%;box-sizing:border-box;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit">
+  <textarea id="msgBody" maxlength="800" rows="5" placeholder="Escreva aqui a sua mensagem" style="width:100%;box-sizing:border-box;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;resize:vertical"></textarea>
+  <input id="msgSite" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+  <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><button class="btn" data-act="msgsend">Enviar mensagem</button><span class="dim" id="msgInfo" role="status" style="font-size:14px"></span></div></div>`;
+}
+async function sendMsg(btn){
+  const body=$('#msgBody').value.trim(),info=$('#msgInfo');
+  if(body.length<3){info.style.color='var(--bad,#b3261e)';info.textContent='Escreva sua mensagem antes de enviar.';$('#msgBody').focus();return}
+  btn.disabled=true;info.style.color='';info.textContent='Enviando…';
+  try{
+    const r=await fetch('/api/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:msgKind,name:$('#msgName').value,body,site:$('#msgSite').value})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'Não foi possível enviar.');
+    $('#msgbox').innerHTML=`<h3 style="margin:0 0 6px;font-size:19px">Mensagem enviada</h3><p class="dim" style="margin:0 0 12px">Obrigado! O administrador vai ler com carinho.</p><button class="btn ghost" data-act="msgagain">Enviar outra</button>`;
+  }catch(e){info.style.color='var(--bad,#b3261e)';info.textContent=e.message;btn.disabled=false}
 }
 const HCAT=[
   ['km','🏃','Km','km',w=>[fmt(w.km)+' km',w.n+(w.n===1?' corrida':' corridas')]],
@@ -747,9 +769,12 @@ async function paintShare(){
   lastCanvas=c;$('#shareImg').src=c.toDataURL('image/png');
 }
 const blobOf=()=>new Promise(r=>lastCanvas.toBlob(r,'image/png'));
-async function act(name){
+async function act(name,t){
   try{
     if(name==='connect'){location.href='/api/auth/strava';return}
+    if(name==='msgkind'){msgKind=t.dataset.k;document.querySelectorAll('[data-act="msgkind"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===msgKind));return}
+    if(name==='msgsend'){await sendMsg(t);return}
+    if(name==='msgagain'){route();return}
     if(name==='dismissrules'){markRules();route();return}
     if(name==='install'){if(installEv){installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;route()}return}
     if(name==='copytext'){const t=$('#cap');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}toast('Mensagem copiada.');return}
@@ -834,7 +859,7 @@ document.addEventListener('click',e=>{
   else if(t.dataset.style){state.style=t.dataset.style;route()}
   else if(t.dataset.month){reload(t.dataset.month)}
   else if(t.dataset.act==='retry'){reload()}
-  else if(t.dataset.act){act(t.dataset.act)}
+  else if(t.dataset.act){act(t.dataset.act,t)}
   else if(t.dataset.ath){profile(+t.dataset.ath)}
 });
 $('#theme').onclick=()=>{const n=document.documentElement.classList.toggle('night');try{localStorage.setItem('rf-theme',n?'night':'day')}catch(e){}};
