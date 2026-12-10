@@ -49,6 +49,10 @@ header{position:sticky;top:0;z-index:5;box-shadow:0 1px 0 var(--line)}
 .brand h1{font-family:var(--display);font-size:27px;font-weight:800;letter-spacing:.2px;line-height:1}
 .brand p{opacity:.8;font-size:14px}
 .adm{height:32px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:var(--hero-ink);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700;text-decoration:none;margin-left:auto}
+.newrules{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--accent);margin-bottom:16px}
+.icon.pulse{animation:rpulse 1.6s ease-out infinite}
+@keyframes rpulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 12px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.icon.pulse{animation:none;border-color:#fff}}
 .icon[aria-current]{background:rgba(255,255,255,.22);border-color:#fff}
 .adm~.icon{margin-left:6px}
 .icon{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--hero-ink);display:grid;place-items:center;flex:none}
@@ -743,6 +747,7 @@ const blobOf=()=>new Promise(r=>lastCanvas.toBlob(r,'image/png'));
 async function act(name){
   try{
     if(name==='connect'){location.href='/api/auth/strava';return}
+    if(name==='dismissrules'){markRules();route();return}
     if(name==='install'){if(installEv){installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;route()}return}
     if(name==='copytext'){const t=$('#cap');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}toast('Mensagem copiada.');return}
     if(!lastCanvas){toast('Aguarde a imagem carregar.');return}
@@ -757,6 +762,12 @@ async function act(name){
 
 /* ---------- roteamento ---------- */
 const VIEWS={ranking:viewRanking,recordes:viewRecordes,participantes:viewPart,campeoes:viewChamp,regras:viewRegras,compartilhar:viewShare};
+let rulesSeen=false;try{rulesSeen=localStorage.getItem('rf-rules-seen')==='1'}catch(e){}
+function markRules(){rulesSeen=true;try{localStorage.setItem('rf-rules-seen','1')}catch(e){}}
+function rulesBanner(){
+  if(rulesSeen)return '';
+  return `<div class="card newrules" role="note"><div style="font-size:26px" aria-hidden="true">📋</div><div style="flex:1;min-width:0"><b style="font-size:17px">Conheça as regras do grupo</b><div class="dim" style="font-size:14px;margin-top:2px">Veja o que conta no ranking, como ganhar medalhas e como são escolhidos os campeões.</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-tab="regras">Ver regras</button><button class="btn ghost" data-act="dismissrules">Agora não</button></div></div></div>`;
+}
 let installEv=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!/crios|fxios/i.test(navigator.userAgent);
@@ -771,9 +782,11 @@ function installBox(){
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 function route(){
   const h=(location.hash||'#ranking').slice(1);const cur=VIEWS[h]?h:'ranking';const nav=cur==='compartilhar'?'ranking':cur;
+  if(cur==='regras')markRules();
   $('#rules').toggleAttribute('aria-current',cur==='regras');
+  $('#rules').classList.toggle('pulse',!rulesSeen);
   $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" ${k===nav?'aria-current="page"':''}>${l}</button>`).join('');
-  $('#app').innerHTML=VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida. Só contam corridas de 3 km ou mais.</p>`+installBox();
+  $('#app').innerHTML=(cur==='regras'||cur==='compartilhar'?'':rulesBanner())+VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida. Só contam corridas de 3 km ou mais.</p>`+installBox();
   if(cur==='compartilhar')paintShare();
 }
 async function reload(month){
