@@ -396,6 +396,7 @@ function viewRegras(){
   +sec('Regras gerais',li([
     '<b>Para participar, é preciso ter visitado ao menos uma vez a Igreja Presbiteriana Filadélfia, em Dourados.</b>',
     '<b>Só contam corridas de 3 km ou mais.</b> Atividades menores aparecem no Strava, mas ficam fora de todas as contas.',
+    '<b>O pace médio da corrida precisa ser de até 8:30 por km.</b> Corridas mais lentas que isso (caminhadas, por exemplo) não contam como corrida para o grupo.',
     'Só entram atividades do tipo corrida, registradas no Strava por quem conectou a conta ao grupo.',
     'O ranking é contínuo e organizado por <b>mês</b>. Cada mês começa do zero, e o histórico dos meses fica guardado.',
     'As corridas chegam sozinhas depois de cada atividade. Se você editar uma corrida no Strava (cortar ou corrigir a distância), toque em <b>Atualizar</b> no seu card em Participantes. Sem isso, o ajuste entra na sincronização diária das 8h.'
@@ -825,7 +826,7 @@ function route(){
   $('#rules').toggleAttribute('aria-current',cur==='regras');
   $('#rules').classList.toggle('pulse',!rulesSeen);
   $('#nav').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" ${k===nav?'aria-current="page"':''}>${l}</button>`).join('');
-  $('#app').innerHTML=(cur==='regras'||cur==='compartilhar'?'':rulesBanner())+VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida. Só contam corridas de 3 km ou mais.</p>`+installBox();
+  $('#app').innerHTML=(cur==='regras'||cur==='compartilhar'?'':rulesBanner())+VIEWS[cur]()+`<p class="note">Dados do Strava, atualizados automaticamente a cada corrida. Só contam corridas de 3 km ou mais, com pace médio de até 8:30/km.</p>`+installBox();
   if(cur==='compartilhar')paintShare();
 }
 async function reload(month){
